@@ -2764,7 +2764,45 @@ img {
     border-left: none;
     border-right: none;
     box-shadow: none;
-    background: #0d0c13;
+    background: var(--panel-bg);
+  }
+
+  .panel::before,
+  .panel::after {
+    display: none;
+  }
+
+  /* Horizontal swipeable 7-biome switcher on narrow mobile screens */
+  #env-switcher {
+    max-width: calc(100vw - 148px);
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  #env-switcher::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Compact HUD & camera pills on phones so 3D viewport stays wide open */
+  .equipped-hud {
+    left: 8px;
+    padding: 6px 4px;
+    gap: 4px;
+  }
+  .hud-slot {
+    width: 38px;
+    height: 38px;
+  }
+  .hud-slot img.hud-item-icon,
+  .hud-item-glint {
+    width: 28px;
+    height: 28px;
+    -webkit-mask-size: 28px 28px;
+    mask-size: 28px 28px;
+  }
+  .cam-pill {
+    font-size: 9px;
+    padding: 3px 2px;
   }
 
   .inventory-scroll,

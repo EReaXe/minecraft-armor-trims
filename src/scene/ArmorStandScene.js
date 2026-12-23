@@ -445,7 +445,7 @@ export class ArmorStandScene {
   }
 
   _buildAmbientParticles() {
-    const count = 48;
+    const count = this.isMobile ? 16 : 48;
     const positions = new Float32Array(count * 3);
     const speeds = new Float32Array(count);
     for (let i = 0; i < count; i++) {
