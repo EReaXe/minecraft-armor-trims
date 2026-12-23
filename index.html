@@ -154,8 +154,6 @@
           </div>
 
           <div class="topbar-controls">
-            <div class="control-pill-group" id="env-switcher" title="Ortam Işığı"></div>
-
             <select id="pose-select" class="mc-select" title="Zırh Standı Pozu"></select>
 
             <button id="btn-glint" class="icon-btn" title="Büyü Parıltısı (Enchant Glint)">
@@ -166,13 +164,13 @@
               <span>⛶</span>
             </button>
 
-            <!-- Mobile-only overflow menu trigger (hidden on desktop) -->
-            <button id="btn-mobile-more" class="icon-btn mobile-more-btn" title="Diğer Araçlar" aria-label="Menü">
-              ⋯
+            <button id="btn-mobile-more" class="icon-btn mobile-more-btn" aria-expanded="false" aria-controls="topbar-extra-tools">
+              <span aria-hidden="true">⋯</span> <span data-i18n="toolsLabel">Araçlar</span>
             </button>
-
-            <!-- Desktop: display:contents (inline). Mobile: sleek dropdown menu -->
             <div id="topbar-extra-tools" class="topbar-extra-tools">
+              <div class="tool-heading" data-i18n="sceneLabel">Ortam</div>
+              <div class="control-pill-group" id="env-switcher"></div>
+              <div class="tool-heading" data-i18n="toolsLabel">Araçlar</div>
               <button id="btn-autorotate" class="icon-btn" title="Otomatik 360° Döndür">
                 <span>↻</span> 360°
               </button>
@@ -202,7 +200,7 @@
                 TR
               </button>
               <button id="btn-help" class="icon-btn" title="Nasıl Kullanılır? (Rehber)" aria-label="Rehber">
-                <span>?</span>
+                <span data-i18n="guideLabel">Rehber</span>
               </button>
             </div>
           </div>

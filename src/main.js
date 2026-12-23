@@ -1501,6 +1501,8 @@ function applyLanguageUI() {
   const dict = TRANSLATIONS[state.lang];
   document.documentElement.lang = state.lang;
   if (btnLang) btnLang.textContent = state.lang.toUpperCase();
+  document.getElementById('btn-mobile-more').setAttribute('aria-label', dict.toolsLabel);
+  document.getElementById('btn-help').setAttribute('aria-label', dict.guideLabel);
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const key = el.dataset.i18n;
@@ -1742,6 +1744,11 @@ window.addEventListener('keydown', (e) => {
     }
     return;
   }
+  if (e.key === 'Escape' && topbarExtraTools.classList.contains('open')) {
+    setToolsOpen(false);
+    mobileMoreBtn.focus();
+    return;
+  }
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
@@ -1760,23 +1767,39 @@ window.addEventListener('keydown', (e) => {
   }
 });
 
-// Mobile Overflow Menu (`⋯`) & Mobile Search Toggle (`🔍`)
+// Shared tools panel and mobile search
 const mobileMoreBtn = document.getElementById('btn-mobile-more');
 const topbarExtraTools = document.getElementById('topbar-extra-tools');
-if (mobileMoreBtn && topbarExtraTools) {
-  mobileMoreBtn.addEventListener('click', (e) => {
-    e.stopPropagation();
-    const opened = topbarExtraTools.classList.toggle('open');
-    mobileMoreBtn.classList.toggle('active', opened);
-    soundEngine.playClick();
-  });
-  document.addEventListener('click', (e) => {
-    if (!topbarExtraTools.contains(e.target) && e.target !== mobileMoreBtn) {
-      topbarExtraTools.classList.remove('open');
-      mobileMoreBtn.classList.remove('active');
-    }
-  });
+const compactToolbar = window.matchMedia('(max-width: 540px)');
+function positionSceneControls() {
+  const glint = document.getElementById('btn-glint');
+  if (compactToolbar.matches) {
+    topbarExtraTools.prepend(poseSelectEl, glint);
+  } else {
+    document.getElementById('btn-focus-mode').before(poseSelectEl, glint);
+  }
 }
+compactToolbar.addEventListener('change', positionSceneControls);
+positionSceneControls();
+
+function setToolsOpen(open) {
+  topbarExtraTools.classList.toggle('open', open);
+  mobileMoreBtn.classList.toggle('active', open);
+  mobileMoreBtn.setAttribute('aria-expanded', String(open));
+  if (!open) pngPopoverEl.classList.add('hidden');
+}
+
+mobileMoreBtn.addEventListener('click', () => {
+  setToolsOpen(!topbarExtraTools.classList.contains('open'));
+  soundEngine.playClick();
+});
+document.addEventListener('click', (e) => {
+  if (mobileMoreBtn.contains(e.target)) return;
+  if (!topbarExtraTools.contains(e.target) ||
+      e.target.closest('#btn-share-code, #btn-command, #btn-help, .png-opt-btn')) {
+    setToolsOpen(false);
+  }
+});
 
 const mobileSearchBtn = document.getElementById('btn-mobile-search');
 const trimSearchRow = document.querySelector('.trim-search-row');
