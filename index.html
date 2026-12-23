@@ -54,10 +54,6 @@
           </div>
         </div>
 
-        <p class="panel-hint">
-          Zırhları <strong>sürükleyip ortadaki standa bırak</strong> veya hızlı takmak için tıkla.
-        </p>
-
         <div id="armor-inventory-list" class="inventory-scroll"></div>
 
         <!-- Leather Dye Strip -->
@@ -163,9 +159,6 @@
             <button id="btn-glint" class="icon-btn" title="Büyü Parıltısı (Enchant Glint)">
               <span>✦</span> Büyü
             </button>
-            <button id="btn-reset-cam" class="icon-btn" title="Kamerayı Sıfırla">
-              <span>⌖</span>
-            </button>
             <div class="png-menu-wrap">
               <button id="btn-screenshot" class="icon-btn" title="PNG Ekran Görüntüsü İndir">
                 <span>📷</span> <span data-i18n="pngBtn">PNG</span>
@@ -220,11 +213,6 @@
             <button id="btn-feedback" class="feedback-pill" title="Geri Bildirim, İletişim & Lisans">
               <span>💬</span> İletişim &amp; Lisans
             </button>
-            <div class="orbit-hint">
-              <span class="key-cap">Sol Tık + Sürükle</span> 360° Döndür
-              <span class="sep">•</span>
-              <span class="key-cap">Tekerlek</span> Yakınlaş
-            </div>
           </div>
           <div class="stage-quick-actions">
             <button id="btn-undo" class="action-btn" title="Geri Al (Ctrl+Z)" disabled>↶</button>
@@ -256,17 +244,16 @@
         <!-- Step 1: Trim Mineral Selector -->
         <div class="smithing-section">
           <div class="section-mini-header">
-            <span>1. Maden / Renk Seç</span>
+            <span data-i18n="step1Mineral">1. Maden / Renk Seç</span>
             <span id="active-mineral-label" class="mini-accent">Ametist</span>
           </div>
-          <p class="micro-hint">Seçmek için tıkla veya süslü zırha sürükleyip rengini değiştir.</p>
           <div id="mineral-grid" class="mineral-grid"></div>
         </div>
 
         <!-- Step 2: Trim Templates Grid -->
         <div class="smithing-section trims-wrapper">
           <div class="section-mini-header">
-            <span>2. Süsleme Şablonu Sürükle</span>
+            <span data-i18n="step2Trim">2. Süsleme Şablonu Sürükle</span>
             <div class="mode-toggle" id="trim-drop-mode" title="Şablonu zırh standına bıraktığında tek parçaya mı yoksa tüm sete mi uygulansın?">
               <button data-mode="single" class="active">Tek Parça</button>
               <button data-mode="all">Tüm Set</button>
@@ -290,9 +277,6 @@
               <button data-ptab="presets" class="active">★ Hazır (16)</button>
               <button data-ptab="saved" id="tab-saved-btn">💾 Benim (0/8)</button>
             </div>
-            <button id="btn-open-code-mini" class="mini-code-link" title="Tasarım Kodu Paylaş / Yükle">
-              🔗 Kod
-            </button>
           </div>
           <div id="presets-grid" class="presets-grid"></div>
           <div id="saved-slots-wrap" class="saved-slots-wrap hidden">

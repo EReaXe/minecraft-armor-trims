@@ -200,11 +200,12 @@ function showTrimTooltip(pat, clientX, clientY) {
     mcTooltipEl.classList.add('hidden');
     return;
   }
+  const titleText = state.lang === 'en' ? `${pat.en} (${pat.name})` : `${pat.name} (${pat.en})`;
   mcTooltipEl.innerHTML = `
-    <div class="mc-tt-title rarity-${pat.rarity || 'common'}">${pat.name} (${pat.en})</div>
+    <div class="mc-tt-title rarity-${pat.rarity || 'common'}">${titleText}</div>
     <div class="mc-tt-sub">📍 ${pat.origin}</div>
-    <div class="mc-tt-loc"><strong>Nerede Bulunur:</strong> ${pat.where}</div>
-    <div class="mc-tt-dupe">💎 Çoğaltma: 7 Elmas + ${pat.dupe}</div>
+    <div class="mc-tt-loc"><strong>${t('ttWhere')}</strong> ${pat.where}</div>
+    <div class="mc-tt-dupe">${t('ttDupe')} ${pat.dupe}</div>
   `;
   mcTooltipEl.classList.remove('hidden');
 
@@ -483,11 +484,12 @@ function renderArmorInventory() {
     const header = document.createElement('div');
     header.className = 'tier-header';
     const dotColor = matId === 'leather' ? state.activeDye : mat.base;
-    const newBadge = mat.isNew ? '<span class="tier-new-badge">YENİ</span>' : '';
+    const matLabel = state.lang === 'en' ? mat.en : mat.name;
+    const newBadge = mat.isNew ? `<span class="tier-new-badge">${t('newBadge')}</span>` : '';
     header.innerHTML = `
       <span class="tier-name">
         <span class="tier-dot" style="background:${dotColor}"></span>
-        ${mat.name}
+        ${matLabel}
         ${newBadge}
       </span>
     `;
@@ -495,7 +497,7 @@ function renderArmorInventory() {
     if (mat.slots.length > 1) {
       const fullBtn = document.createElement('button');
       fullBtn.className = 'full-set-btn';
-      fullBtn.textContent = 'Tam Set';
+      fullBtn.textContent = t('fullSet');
       fullBtn.addEventListener('click', () => equipFullSet(matId));
       header.appendChild(fullBtn);
     }
@@ -516,15 +518,17 @@ function renderArmorInventory() {
       const fallbackUrl = getArmorIcon(slotObj.id, matId, dye);
       const initialUrl = matId === 'leather' ? fallbackUrl : getVanillaArmorIconUrl(slotObj.id, matId);
 
-      slotEl.title = `${mat.name} ${slotObj.name} — Sürükle veya Tıkla`;
+      const slotName = t('slotNames')[slotObj.id] || slotObj.name;
+      const slotShort = t('slotShort')[slotObj.id] || slotObj.short;
+      slotEl.title = `${matLabel} ${slotName}`;
       const img = document.createElement('img');
       img.src = initialUrl;
-      img.alt = `${mat.name} ${slotObj.name}`;
+      img.alt = `${matLabel} ${slotName}`;
       img.onerror = () => { img.src = fallbackUrl; };
 
       const tag = document.createElement('span');
       tag.className = 'slot-tag';
-      tag.textContent = slotObj.short;
+      tag.textContent = slotShort;
       slotEl.appendChild(img);
       slotEl.appendChild(tag);
 
@@ -534,7 +538,7 @@ function renderArmorInventory() {
         material: matId,
         dye,
         icon: initialUrl,
-        label: `${mat.name} ${slotObj.name}`,
+        label: `${matLabel} ${slotName}`,
       };
 
       if (matId === 'leather') {
@@ -648,8 +652,10 @@ function renderEquippedHUD() {
       });
       el.appendChild(removeBtn);
     } else {
-      el.title = `Boş ${slotObj.name} Yuvası`;
-      el.innerHTML = `<span class="hud-empty-label">${slotObj.short}</span>`;
+      const slotName = t('slotNames')[slotObj.id] || slotObj.name;
+      const slotShort = t('slotShort')[slotObj.id] || slotObj.short;
+      el.title = slotName;
+      el.innerHTML = `<span class="hud-empty-label">${slotShort}</span>`;
     }
 
     equippedSlotsEl.appendChild(el);
@@ -661,7 +667,7 @@ function renderEquippedHUD() {
 function renderMinerals() {
   mineralGridEl.innerHTML = '';
   const activeMin = getMineral(state.activeMineral);
-  activeMineralLabelEl.textContent = activeMin.name;
+  activeMineralLabelEl.textContent = state.lang === 'en' ? activeMin.en : activeMin.name;
   activeMineralLabelEl.style.color = activeMin.uiColor;
 
   TRIM_MATERIALS.forEach((m) => {
@@ -705,7 +711,7 @@ function renderTrims() {
   });
 
   if (filtered.length === 0) {
-    trimGridEl.innerHTML = '<div class="trim-empty-msg">Eşleşen şablon bulunamadı.</div>';
+    trimGridEl.innerHTML = `<div class="trim-empty-msg">${t('trimNotFound')}</div>`;
     return;
   }
 
@@ -714,16 +720,18 @@ function renderTrims() {
     card.className = 'trim-card' + (state.activeTrimPattern === pat.id ? ' active' : '');
     const fallbackUrl = getTrimTemplateIcon(pat.id, activeMin.uiColor);
     const iconUrl = getVanillaTrimIconUrl(pat.id);
+    const patLabel = state.lang === 'en' ? pat.en : pat.name;
+    const minLabel = state.lang === 'en' ? activeMin.en : activeMin.name;
 
     const img = document.createElement('img');
     img.src = iconUrl;
-    img.alt = pat.name;
+    img.alt = patLabel;
     img.onerror = () => { img.src = fallbackUrl; };
     card.appendChild(img);
 
     const nameEl = document.createElement('span');
     nameEl.className = 'trim-card-name';
-    nameEl.textContent = pat.name;
+    nameEl.textContent = patLabel;
     const origEl = document.createElement('span');
     origEl.className = 'trim-card-origin';
     origEl.textContent = pat.origin;
@@ -745,7 +753,7 @@ function renderTrims() {
       mineral: state.activeMineral,
       icon: iconUrl,
       subIcon: mineralIcon,
-      label: `${pat.name} (${activeMin.name})`,
+      label: `${patLabel} (${minLabel})`,
     });
 
     trimGridEl.appendChild(card);
@@ -1188,11 +1196,6 @@ document.getElementById('btn-glint').addEventListener('click', () => {
   else soundEngine.playClick();
 });
 
-document.getElementById('btn-reset-cam').addEventListener('click', () => {
-  scene.resetCamera();
-  soundEngine.playClick();
-});
-
 // PNG Export Popover (Transparent Thumbnail PNG vs Studio Background PNG)
 const pngPopoverEl = document.getElementById('png-popover');
 document.getElementById('btn-screenshot').addEventListener('click', (e) => {
@@ -1331,7 +1334,10 @@ function applyLanguageUI() {
     ? (state.backAccessory !== 'none' ? dict.elytraOnCape : dict.elytraOnPlain)
     : dict.elytraOff;
   syncSkinChips();
+  renderMinerals();
+  renderTrims();
   renderSavedSlots();
+  refreshUI();
 }
 
 if (btnLang) {
@@ -1788,7 +1794,7 @@ function applyDecodedDesign(decoded, label = 'Tasarım') {
 function renderSavedSlots() {
   const slots = loadSavedSlots();
   const usedCount = slots.filter(Boolean).length;
-  if (tabSavedBtn) tabSavedBtn.textContent = `💾 Benim (${usedCount}/${MAX_SAVE_SLOTS})`;
+  if (tabSavedBtn) tabSavedBtn.textContent = `${t('tabSaved')} (${usedCount}/${MAX_SAVE_SLOTS})`;
 
   savedSlotsGridEl.innerHTML = '';
   slots.forEach((slotData, idx) => {
@@ -1845,8 +1851,8 @@ function renderSavedSlots() {
       card.appendChild(actions);
     } else {
       card.innerHTML = `
-        <span class="preset-title">+ Boş Slot #${idx + 1}</span>
-        <span class="preset-sub">Mevcut tasarımı kaydet</span>
+        <span class="preset-title">${t('emptySlotTitle')} #${idx + 1}</span>
+        <span class="preset-sub">${t('emptySlotSub')}</span>
       `;
       card.addEventListener('click', () => {
         const hasAnyArmor = ARMOR_SLOTS.some((s) => !!state.equipped[s.id]);
@@ -1897,7 +1903,6 @@ function openCodeModal() {
 }
 
 document.getElementById('btn-share-code').addEventListener('click', openCodeModal);
-document.getElementById('btn-open-code-mini').addEventListener('click', openCodeModal);
 document.getElementById('btn-close-code-modal').addEventListener('click', () => {
   codeModalEl.classList.add('hidden');
 });
