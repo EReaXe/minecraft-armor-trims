@@ -190,6 +190,16 @@ img {
   transition: background 0.6s ease;
 }
 
+.studio-shell.focus-mode {
+  grid-template-columns: 1fr;
+}
+
+.studio-shell.focus-mode .panel-left,
+.studio-shell.focus-mode .panel-right,
+.studio-shell.focus-mode .mobile-tab-bar {
+  display: none !important;
+}
+
 .studio-shell.env-forge {
   background: radial-gradient(circle at 50% 42%, #2c1e22 0%, #17131d 55%, #0e0c13 100%);
 }
@@ -2217,6 +2227,11 @@ img {
     flex: 0 0 48dvh;
     height: 48dvh;
     width: 100%;
+  }
+
+  .studio-shell.focus-mode .viewport-stage {
+    flex: 1 1 100dvh;
+    height: 100dvh;
   }
 
   .stage-topbar {

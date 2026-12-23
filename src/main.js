@@ -67,6 +67,7 @@ const state = {
   trimSearchQuery: '',
   cmdVersion: '1.21.5+',
   lang: detectInitialLang(),
+  focusMode: false,
 };
 
 function t(key) {
@@ -462,7 +463,7 @@ function clearAllArmor() {
 
 function setEnvironment(envId) {
   state.environment = envId;
-  appShell.className = `studio-shell env-${envId}`;
+  appShell.className = `studio-shell env-${envId}${state.focusMode ? ' focus-mode' : ''}`;
   scene.setEnvironment(envId);
   envSwitcherEl.querySelectorAll('.env-pill').forEach((btn) => {
     btn.classList.toggle('active', btn.dataset.env === envId);
@@ -1222,6 +1223,23 @@ document.getElementById('btn-glint').addEventListener('click', () => {
   else soundEngine.playClick();
 });
 
+// Fullscreen 3D Focus Mode (collapses left Inventory & right Smithing panels)
+const btnFocusMode = document.getElementById('btn-focus-mode');
+function setFocusMode(enabled) {
+  state.focusMode = !!enabled;
+  appShell.classList.toggle('focus-mode', state.focusMode);
+  if (btnFocusMode) {
+    btnFocusMode.classList.toggle('active', state.focusMode);
+    btnFocusMode.innerHTML = state.focusMode ? '<span>✕</span>' : '<span>⛶</span>';
+  }
+}
+if (btnFocusMode) {
+  btnFocusMode.addEventListener('click', () => {
+    setFocusMode(!state.focusMode);
+    soundEngine.playClick();
+  });
+}
+
 // PNG Export Popover (Transparent Thumbnail PNG vs Studio Background PNG)
 const pngPopoverEl = document.getElementById('png-popover');
 document.getElementById('btn-screenshot').addEventListener('click', (e) => {
@@ -1520,6 +1538,12 @@ window.addEventListener('keydown', (e) => {
   } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
     e.preventDefault();
     performRedo();
+  } else if (!e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === 'f') {
+    setFocusMode(!state.focusMode);
+    soundEngine.playClick();
+  } else if (e.key === 'Escape' && state.focusMode) {
+    setFocusMode(false);
+    soundEngine.playClick();
   }
 });
 
