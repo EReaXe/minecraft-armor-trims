@@ -561,13 +561,16 @@ export class ArmorStandScene {
 
   _rebuildGlintList() {
     this.glintOverlays = [];
-    Object.values(this.armorHolders).forEach((holder) => {
-      holder.children.forEach((child) => {
+    const collect = (root) => {
+      if (!root) return;
+      root.traverse((child) => {
         if (child.userData && child.userData.isGlint) {
           this.glintOverlays.push(child);
         }
       });
-    });
+    };
+    Object.values(this.armorHolders).forEach(collect);
+    collect(this.backHolder);
   }
 
   _clearSlotHolders(slot) {
@@ -794,12 +797,36 @@ export class ArmorStandScene {
   setBackAccessory(capeId, elytraEnabled = false) {
     const token = ++this.backRequestToken;
     this._disposeGroupChildren(this.backHolder);
+    this._rebuildGlintList();
     if (!elytraEnabled && (!capeId || capeId === 'none')) return;
     buildBackAccessoryGroup(capeId, elytraEnabled)
       .then((acc) => {
         if (this.backRequestToken !== token) return;
         this._disposeGroupChildren(this.backHolder);
+
+        // Attach pixel-masked enchantment glint strictly to Elytra wings (never plain Capes!)
+        if (elytraEnabled) {
+          const wings = [];
+          acc.traverse((obj) => {
+            if (obj.isMesh && obj.geometry && obj.material) wings.push(obj);
+          });
+          wings.forEach((wing) => {
+            const p = wing.geometry.parameters;
+            if (!p) return;
+            const gGeo = new THREE.BoxGeometry(p.width + 0.14 * PX, p.height + 0.14 * PX, p.depth + 0.14 * PX);
+            const gMats = this._createGlintMaterialsForArmor(wing.material);
+            const gMesh = new THREE.Mesh(gGeo, gMats);
+            gMesh.position.copy(wing.position);
+            gMesh.rotation.copy(wing.rotation);
+            gMesh.scale.copy(wing.scale);
+            gMesh.visible = this.glintEnabled;
+            gMesh.userData.isGlint = true;
+            wing.parent.add(gMesh);
+          });
+        }
+
         this.backHolder.add(acc);
+        this._rebuildGlintList();
       })
       .catch(() => {});
   }

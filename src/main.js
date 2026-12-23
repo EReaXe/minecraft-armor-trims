@@ -1048,7 +1048,7 @@ function generateMinecraftCommand() {
     state.offhandShield !== 'none' ? `{id:"minecraft:shield",count:1}` : null;
   const elytraNbt =
     state.elytraEnabled && !state.equipped.chestplate
-      ? `{id:"minecraft:elytra",count:1}`
+      ? `{id:"minecraft:elytra",count:1${state.glint ? ',components:{"minecraft:enchantment_glint_override":true}' : ''}}`
       : null;
 
   if (isModern) {
