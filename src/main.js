@@ -25,8 +25,8 @@ import {
   getTrimmedArmorIconDataUrl,
 } from './textures/mcAssetsApi.js';
 import { ArmorStandScene } from './scene/ArmorStandScene.js';
-import { OFFICIAL_CAPE_URLS } from './textures/accessoryBuilder.js';
-import { loadPlayerCapes } from './textures/playerCapes.js';
+import { capeName } from './data/capeNames.js';
+import { loadPlayerCapes, loadCapeHistory } from './textures/playerCapes.js';
 import {
   createDefaultSkinCanvas,
   fetchVanillaDefaultSkin,
@@ -1703,7 +1703,14 @@ function capeChoices() {
 }
 
 function renderCapes() {
-  selBackAcc.replaceChildren(...capeChoices().map(c => new Option(itemName(c), c.id)));
+  const history = document.createElement('optgroup');
+  history.label = localized('Geçmişte görülenler', 'Previously seen');
+  selBackAcc.replaceChildren();
+  for (const cape of capeChoices()) {
+    const parent = cape.historical ? history : selBackAcc;
+    parent.append(new Option(itemName(cape), cape.id));
+  }
+  if (history.childElementCount) selBackAcc.append(history);
   selBackAcc.value = state.backAccessory;
   const status = {
     featured: localized('Öne çıkan pelerinler', 'Featured capes'),
@@ -1745,15 +1752,19 @@ async function equipProfileCapes(name, profile, request) {
   const { capes, incomplete } = await loadPlayerCapes(name, profile);
   if (request !== skinRequest) return;
   for (const cape of capes) {
-    const featured = BACK_ACCESSORIES.find(c => OFFICIAL_CAPE_URLS[c.id] === cape.id);
-    const optifine = cape.type === 'optifine';
-    cape.name = featured?.name || (optifine ? 'OptiFine Pelerini' : 'Minecraft Pelerini');
-    cape.en = featured?.en || (optifine ? 'OptiFine Cape' : 'Minecraft Cape');
+    Object.assign(cape, capeName(cape));
   }
   setCapeList(capes, incomplete ? 'partial' : capes.length ? 'ready' : 'empty');
   if (capes.length) {
     showToast(localized(`${capes[0].name} takıldı.`, `Equipped ${capes[0].en}.`), '#3ee3dc');
   }
+  if (!profile?.raw_id) return;
+  const past = await loadCapeHistory(profile.raw_id, capes).catch(() => ({ capes: [], incomplete: true }));
+  if (request !== skinRequest) return;
+  for (const cape of past.capes) Object.assign(cape, capeName(cape));
+  state.playerCapes = [...capes, ...past.capes];
+  capeStatus = incomplete || past.incomplete ? 'partial' : state.playerCapes.length ? 'ready' : 'empty';
+  renderCapes();
 }
 
 function populateAccessorySelects() {
