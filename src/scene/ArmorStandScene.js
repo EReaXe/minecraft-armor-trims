@@ -354,6 +354,23 @@ export class ArmorStandScene {
       bootsRight: new THREE.Group(),
     };
 
+    // Cached bounce holder map & slot list (zero per-frame GC allocations in _animate)
+    this.bounceSlots = ['helmet', 'chestplate', 'leggings', 'boots'];
+    this.bounceHolders = {
+      helmet: [this.armorHolders.helmet],
+      chestplate: [
+        this.armorHolders.chestplateTorso,
+        this.armorHolders.chestplateLeftArm,
+        this.armorHolders.chestplateRightArm,
+      ],
+      leggings: [
+        this.armorHolders.leggingsWaist,
+        this.armorHolders.leggingsLeftLeg,
+        this.armorHolders.leggingsRightLeg,
+      ],
+      boots: [this.armorHolders.bootsLeft, this.armorHolders.bootsRight],
+    };
+
     this.headPivot.add(this.armorHolders.helmet);
     this.bodyPivot.add(this.armorHolders.chestplateTorso);
     this.leftArmPivot.add(this.armorHolders.chestplateLeftArm);
@@ -493,20 +510,23 @@ export class ArmorStandScene {
   }
 
   _clearHolder(holder) {
+    const disposeMat = (m) => {
+      if (m.map && m.map !== this.glintTexture) m.map.dispose();
+      if (m.alphaMap) m.alphaMap.dispose();
+      m.dispose();
+    };
     while (holder.children.length > 0) {
       const child = holder.children[0];
       holder.remove(child);
-      if (child.geometry) child.geometry.dispose();
-      const disposeMat = (m) => {
-        if (m.map && m.map !== this.glintTexture) m.map.dispose();
-        if (m.alphaMap) m.alphaMap.dispose();
-        m.dispose();
-      };
-      if (Array.isArray(child.material)) {
-        child.material.forEach(disposeMat);
-      } else if (child.material) {
-        disposeMat(child.material);
-      }
+      // Recursively dispose nested weapon/trident/elytra/shield geometries & materials (prevents VRAM leak)
+      child.traverse((node) => {
+        if (node.geometry) node.geometry.dispose();
+        if (Array.isArray(node.material)) {
+          node.material.forEach(disposeMat);
+        } else if (node.material) {
+          disposeMat(node.material);
+        }
+      });
     }
   }
 
@@ -1104,32 +1124,21 @@ export class ArmorStandScene {
     lerpJoint(this.leftLegPivot, this.targetPose.leftLeg);
     lerpJoint(this.rightLegPivot, this.targetPose.rightLeg);
 
-    // Equip/trim elastic pop animation
-    const bounceHolders = {
-      helmet: [this.armorHolders.helmet],
-      chestplate: [
-        this.armorHolders.chestplateTorso,
-        this.armorHolders.chestplateLeftArm,
-        this.armorHolders.chestplateRightArm,
-      ],
-      leggings: [
-        this.armorHolders.leggingsWaist,
-        this.armorHolders.leggingsLeftLeg,
-        this.armorHolders.leggingsRightLeg,
-      ],
-      boots: [this.armorHolders.bootsLeft, this.armorHolders.bootsRight],
-    };
-
-    Object.keys(this.slotBounce).forEach((slot) => {
+    // Equip/trim elastic pop animation (zero per-frame allocations)
+    for (let i = 0; i < this.bounceSlots.length; i++) {
+      const slot = this.bounceSlots[i];
+      const holders = this.bounceHolders[slot];
       if (this.slotBounce[slot] > 0.001) {
         this.slotBounce[slot] = Math.max(0, this.slotBounce[slot] - dt * 3.6);
         const t = this.slotBounce[slot];
         const s = 1 + Math.sin(t * Math.PI) * 0.12;
-        bounceHolders[slot].forEach((h) => h.scale.set(s, s, s));
+        for (let j = 0; j < holders.length; j++) holders[j].scale.set(s, s, s);
       } else {
-        bounceHolders[slot].forEach((h) => h.scale.set(1, 1, 1));
+        for (let j = 0; j < holders.length; j++) {
+          if (holders[j].scale.x !== 1) holders[j].scale.set(1, 1, 1);
+        }
       }
-    });
+    }
 
     // Enchantment glint UV scroll
     if (this.glintEnabled) {

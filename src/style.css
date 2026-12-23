@@ -731,10 +731,9 @@ img {
   align-items: center;
   gap: 8px;
   padding: 6px 11px;
-  background: rgba(13, 12, 19, 0.72);
+  background: rgba(11, 10, 18, 0.88);
   border: 1px solid rgba(62, 227, 220, 0.28);
   border-radius: 7px;
-  backdrop-filter: blur(10px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
   flex-shrink: 0;
   white-space: nowrap;
@@ -769,12 +768,11 @@ img {
 
 .control-pill-group {
   display: flex;
-  background: rgba(13, 12, 19, 0.68);
+  background: rgba(11, 10, 18, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 7px;
   padding: 2px;
   gap: 1px;
-  backdrop-filter: blur(10px);
 }
 
 .env-pill {
@@ -805,7 +803,7 @@ img {
 .mc-select,
 .icon-btn {
   height: 27px;
-  background: rgba(13, 12, 19, 0.62);
+  background: rgba(11, 10, 18, 0.86);
   border: 1px solid transparent;
   border-radius: 6px;
   color: #dcd9ee;
@@ -814,7 +812,6 @@ img {
   font-weight: 600;
   padding: 0 7px;
   cursor: pointer;
-  backdrop-filter: blur(10px);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -869,10 +866,9 @@ img {
   align-items: center;
   gap: 7px;
   padding: 10px 8px;
-  background: rgba(13, 12, 19, 0.78);
+  background: rgba(11, 10, 18, 0.88);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
-  backdrop-filter: blur(10px);
 }
 
 .hud-label {
@@ -1165,13 +1161,12 @@ img {
   align-items: center;
   gap: 5px;
   padding: 6px 10px;
-  background: rgba(13, 12, 19, 0.65);
+  background: rgba(11, 10, 18, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 7px;
   color: #cfcde3;
   font-size: 10.5px;
   cursor: pointer;
-  backdrop-filter: blur(8px);
   transition: all 0.15s ease;
   white-space: nowrap;
 }
@@ -1214,13 +1209,12 @@ img {
   padding: 6px 11px;
   border-radius: 7px;
   border: 1px solid rgba(255, 255, 255, 0.09);
-  background: rgba(13, 12, 19, 0.65);
+  background: rgba(11, 10, 18, 0.86);
   color: #dcd9ee;
   font-family: var(--font-ui);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
-  backdrop-filter: blur(8px);
   transition: all 0.15s ease;
 }
 
@@ -2457,13 +2451,12 @@ img {
   align-items: center;
   gap: 5px;
   padding: 6px 10px;
-  background: rgba(13, 12, 19, 0.65);
+  background: rgba(11, 10, 18, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 7px;
   color: #cfcde3;
   font-size: 10.5px;
   cursor: pointer;
-  backdrop-filter: blur(8px);
   transition: all 0.15s ease;
   white-space: nowrap;
 }
@@ -2681,13 +2674,12 @@ img {
   align-items: center;
   gap: 5px;
   padding: 6px 10px;
-  background: rgba(13, 12, 19, 0.65);
+  background: rgba(11, 10, 18, 0.86);
   border: 1px solid rgba(255, 255, 255, 0.08);
   border-radius: 7px;
   color: #cfcde3;
   font-size: 10.5px;
   cursor: pointer;
-  backdrop-filter: blur(8px);
   transition: all 0.15s ease;
   white-space: nowrap;
 }
