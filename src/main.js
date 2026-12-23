@@ -675,29 +675,33 @@ function renderEquippedHUD() {
 // Live Hover Preview for Trim Patterns & Minerals (desktop mouse only, zero state mutation)
 let hoverPreviewTimer = null;
 let hoverPreviewActive = false;
+let lastHoverKey = '';
 
 function scheduleHoverTrimPreview(patternId, mineralId) {
   if (drag.active) return;
   const equippedSlots = ARMOR_SLOTS.filter((s) => !!state.equipped[s.id]);
   if (equippedSlots.length === 0) return;
+  const key = `${patternId || ''}|${mineralId || ''}`;
+  if (hoverPreviewActive && lastHoverKey === key) return;
   clearTimeout(hoverPreviewTimer);
   hoverPreviewTimer = setTimeout(() => {
     if (drag.active) return;
+    lastHoverKey = key;
     hoverPreviewActive = true;
     equippedSlots.forEach(({ id }) => {
       const piece = state.equipped[id];
       if (!piece) return;
-      const previewTrim = {
-        pattern: patternId || piece.trim?.pattern || state.activeTrimPattern,
-        material: mineralId || piece.trim?.material || state.activeMineral,
-      };
-      scene.setArmorSlot(id, { ...piece, trim: previewTrim }, false);
+      const nextPat = patternId || piece.trim?.pattern || state.activeTrimPattern;
+      const nextMin = mineralId || piece.trim?.material || state.activeMineral;
+      if (piece.trim?.pattern === nextPat && piece.trim?.material === nextMin) return;
+      scene.setArmorSlot(id, { ...piece, trim: { pattern: nextPat, material: nextMin } }, false);
     });
-  }, 70);
+  }, 150);
 }
 
 function clearHoverTrimPreview() {
   clearTimeout(hoverPreviewTimer);
+  lastHoverKey = '';
   if (!hoverPreviewActive) return;
   hoverPreviewActive = false;
   ARMOR_SLOTS.forEach(({ id }) => {

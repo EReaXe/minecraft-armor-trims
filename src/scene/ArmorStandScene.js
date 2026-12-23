@@ -972,7 +972,8 @@ export class ArmorStandScene {
     // with slightly wider framing so long weapons (sword tips, trident, shield, elytra) NEVER clip!
     if (forCard || transparent) {
       this.renderer.setPixelRatio(1);
-      this.renderer.setSize(forCard ? 1600 : 1200, forCard ? 1600 : 1200, false);
+      const capSize = forCard ? (this.isMobile ? 1100 : 1400) : (this.isMobile ? 900 : 1100);
+      this.renderer.setSize(capSize, capSize, false);
       this.camera.aspect = 1;
       this.camera.updateProjectionMatrix();
 

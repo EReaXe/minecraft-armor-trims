@@ -235,11 +235,19 @@ function lerpChannel(a, b, t) {
   return Math.round(a + (b - a) * t);
 }
 
+const compositedSheetCache = new Map();
+const MAX_SHEET_CACHE = 48;
+
 /**
  * Composites the official 64x32 vanilla armor layer + optional leather dye + optional official 64x32 trim overlay.
+ * Cached (LRU, max 48) so hover previews and repeated trims are instant with zero CPU pixel-loop lag.
  */
 async function buildCompositedArmorSheet(materialId, isLeggings, options = {}) {
   const { trim = null, dye = null } = options;
+  const cacheKey = `${materialId}|${isLeggings ? 'L' : 'H'}|${trim?.pattern || ''}|${trim?.material || ''}|${dye || ''}`;
+  if (compositedSheetCache.has(cacheKey)) {
+    return compositedSheetCache.get(cacheKey);
+  }
   const folder = isLeggings ? 'humanoid_leggings' : 'humanoid';
   const fileKey = getEquipmentFileKey(materialId);
   const baseUrl = `${MC_ASSETS_BASE}/entity/equipment/${folder}/${fileKey}.png`;
@@ -304,6 +312,11 @@ async function buildCompositedArmorSheet(materialId, isLeggings, options = {}) {
     }
   }
 
+  if (compositedSheetCache.size >= MAX_SHEET_CACHE) {
+    const oldestKey = compositedSheetCache.keys().next().value;
+    compositedSheetCache.delete(oldestKey);
+  }
+  compositedSheetCache.set(cacheKey, canvas);
   return canvas;
 }
 
