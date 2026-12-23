@@ -1,6 +1,6 @@
 export const TRANSLATIONS = {
   tr: {
-    brandTitle: 'ZIRH ATÖLYESİ 3D',
+    brandTitle: 'ZIRHHANE 3D',
     invBadge: 'ENVANTER',
     invTitle: 'ZIRH DOLABI',
     invHint: 'Zırhları <strong>sürükleyip ortadaki standa bırak</strong> veya hızlı takmak için tıkla.',
@@ -28,7 +28,7 @@ export const TRANSLATIONS = {
     glintBtn: 'Büyü',
     pngBtn: 'PNG',
     pngTransparent: '✦ Şeffaf PNG (Thumbnail)',
-    pngStudio: '🖼 Arka Planlı PNG',
+    pngStudio: '🎴 Vitrin Kartı PNG',
     codeBtn: 'Kod',
     cmdBtn: 'Komut',
     camFront: 'Ön',
@@ -81,10 +81,10 @@ export const TRANSLATIONS = {
     tutPrev: '← Geri',
     tutNext: 'İleri →',
     tutStart: 'Başla! ✦',
-    splashText: 'ZIRH ATÖLYESİ 3D YÜKLENİYOR...',
+    splashText: 'ZIRHHANE 3D YÜKLENİYOR...',
   },
   en: {
-    brandTitle: 'ARMOR FORGE 3D',
+    brandTitle: 'TRIMFORGE 3D',
     invBadge: 'INVENTORY',
     invTitle: 'ARMOR WARDROBE',
     invHint: '<strong>Drag armor onto the 3D stand</strong> or click to equip instantly.',
@@ -112,7 +112,7 @@ export const TRANSLATIONS = {
     glintBtn: 'Glint',
     pngBtn: 'PNG',
     pngTransparent: '✦ Transparent PNG (Thumbnail)',
-    pngStudio: '🖼 Studio Background PNG',
+    pngStudio: '🎴 Showcase Card PNG',
     codeBtn: 'Code',
     cmdBtn: 'Command',
     camFront: 'Front',
@@ -165,7 +165,7 @@ export const TRANSLATIONS = {
     tutPrev: '← Back',
     tutNext: 'Next →',
     tutStart: 'Start! ✦',
-    splashText: 'LOADING ARMOR FORGE 3D...',
+    splashText: 'LOADING TRIMFORGE 3D...',
   },
 };
 

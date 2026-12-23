@@ -32,6 +32,7 @@ import {
   loadSkinFromFile,
 } from './textures/skinLoader.js';
 import { encodeDesign, decodeDesign } from './utils/designCodec.js';
+import { generateShowcaseCardPng } from './utils/showcaseCard.js';
 import { TRANSLATIONS, detectInitialLang, saveLang } from './i18n/translations.js';
 import { soundEngine } from './audio/soundEffects.js';
 
@@ -57,6 +58,8 @@ const state = {
   skinSlim: false,
   skinOverlay: true,
   skinPreset: 'steve', // 'steve' | 'alex' | 'custom'
+  skinDisplayName: 'Steve',
+  currentBuildLabel: '',
   backAccessory: 'none',
   elytraEnabled: false,
   mainhandWeapon: 'none',
@@ -367,6 +370,7 @@ function removeTrimFromSlot(slot) {
 
 function applyPreset(preset) {
   pushUndoSnapshot();
+  state.currentBuildLabel = preset.name;
   let presetDye = null;
   ARMOR_SLOTS.forEach(({ id }) => {
     const cfg = preset.armor[id];
@@ -408,6 +412,7 @@ function applyPreset(preset) {
 
 function randomizeDesign() {
   pushUndoSnapshot();
+  state.currentBuildLabel = '';
   const mats = ['netherite', 'diamond', 'gold', 'iron', 'copper', 'chainmail', 'leather'];
   const baseMat = mats[Math.floor(Math.random() * mats.length)];
   const pattern = TRIM_PATTERNS[Math.floor(Math.random() * TRIM_PATTERNS.length)];
@@ -444,6 +449,7 @@ function randomizeDesign() {
 
 function clearAllArmor() {
   pushUndoSnapshot();
+  state.currentBuildLabel = '';
   ARMOR_SLOTS.forEach(({ id }) => {
     state.equipped[id] = null;
     scene.setArmorSlot(id, null, false);
@@ -1229,18 +1235,27 @@ document.addEventListener('click', (e) => {
   }
 });
 
-function downloadPng(transparent) {
+async function downloadPng(transparent) {
   pngPopoverEl.classList.add('hidden');
-  const dataUrl = scene.captureScreenshot({ transparent, envId: state.environment });
+  soundEngine.playClick();
+  let dataUrl;
+  if (transparent) {
+    dataUrl = scene.captureScreenshot({ transparent: true, envId: state.environment });
+  } else {
+    showToast(
+      state.lang === 'en' ? 'Rendering Showcase Card...' : 'Vitrin Kartı hazırlanıyor...',
+      '#b366eb'
+    );
+    dataUrl = await generateShowcaseCardPng(scene, state);
+  }
   const a = document.createElement('a');
   a.href = dataUrl;
-  a.download = `minecraft-armor-${transparent ? 'transparent' : 'studio'}-${Date.now()}.png`;
+  a.download = `trimforge3d-${transparent ? 'transparent' : 'card'}-${Date.now()}.png`;
   a.click();
-  soundEngine.playClick();
   showToast(
     transparent
-      ? (state.lang === 'en' ? 'Transparent PNG downloaded!' : 'Şeffaf arka planlı PNG indirildi!')
-      : (state.lang === 'en' ? 'Studio PNG downloaded!' : 'Arka planlı PNG indirildi!'),
+      ? (state.lang === 'en' ? 'Transparent PNG downloaded!' : 'Şeffaf PNG indirildi!')
+      : (state.lang === 'en' ? 'Showcase Card PNG downloaded!' : 'Vitrin Kartı PNG indirildi!'),
     '#3ee3dc'
   );
 }
@@ -1596,6 +1611,7 @@ document.getElementById('btn-toggle-skin-body').addEventListener('click', (e) =>
 
 btnSkinSteve.addEventListener('click', () => {
   state.skinPreset = 'steve';
+  state.skinDisplayName = 'Steve';
   state.skinSlim = false;
   scene.setPlayerSkin(createDefaultSkinCanvas('steve'), { slim: false });
   syncSkinChips();
@@ -1605,6 +1621,7 @@ btnSkinSteve.addEventListener('click', () => {
 
 btnSkinAlex.addEventListener('click', () => {
   state.skinPreset = 'alex';
+  state.skinDisplayName = 'Alex';
   state.skinSlim = true;
   scene.setPlayerSkin(createDefaultSkinCanvas('alex'), { slim: true });
   syncSkinChips();
@@ -1638,6 +1655,7 @@ async function handleUsernameFetch() {
     const img = await fetchSkinByUsername(name);
     const slim = detectSlimSkin(img);
     state.skinPreset = 'custom';
+    state.skinDisplayName = name;
     state.skinSlim = slim;
     scene.setPlayerSkin(img, { slim, showOverlay: state.skinOverlay });
     if (state.modelMode !== 'player') setModelMode('player');
@@ -1664,6 +1682,7 @@ skinFileInput.addEventListener('change', async (e) => {
     const img = await loadSkinFromFile(file);
     const slim = detectSlimSkin(img);
     state.skinPreset = 'custom';
+    state.skinDisplayName = file.name.replace(/\.[^.]+$/, '');
     state.skinSlim = slim;
     scene.setPlayerSkin(img, { slim, showOverlay: state.skinOverlay });
     if (state.modelMode !== 'player') setModelMode('player');
@@ -1810,6 +1829,7 @@ function summarizeCurrentDesign() {
 }
 
 function applyDecodedDesign(decoded, label = 'Tasarım') {
+  state.currentBuildLabel = label !== 'Kod Tasarımı' && label !== 'Paylaşılan Tasarım' ? label : '';
   let firstDye = null;
   ARMOR_SLOTS.forEach(({ id }) => {
     const piece = decoded.equipped[id] || null;

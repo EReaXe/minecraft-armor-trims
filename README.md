@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🛡 Minecraft 3D Zırh Atölyesi
+# 🛡 TrimForge 3D — ZırhHane 3D
 
-**360° İnteraktif 3D Zırh Standı, Oyuncu Skini & Demirci Masası Zırh Süsleme Stüdyosu**
+**360° İnteraktif 3D Minecraft Zırh Standı, Oyuncu Skini & Demirci Masası Zırh Süsleme Stüdyosu**
 
 [![Canlı Demo](https://img.shields.io/badge/Canlı_Demo-Siteyi_Aç-3ee3dc?style=for-the-badge&logo=github)](https://lurall.github.io/minecraft-armor-trims/)
 [![Minecraft](https://img.shields.io/badge/Minecraft-1.21.9+_/_2026-44a846?style=for-the-badge)](https://www.minecraft.net/)
@@ -44,6 +44,13 @@
   <img src="docs/screenshots/cherry-elytra-v2.png" alt="Kiraz Çiçeği Pelerinli 3D Elitra" width="88%" />
 </p>
 
+### 🎴 1600×900 Koleksiyonluk Vitrin Kartı PNG
+- Tek tıkla **Şeffaf PNG** *(YouTube thumbnail / profil için)* veya skin adı, tüm zırh/süsleme dökümü, `MCZ-...` paylaşım kodu ve oluşturulma tarihi içeren **1600×900 Vitrin Kartı PNG** indir.
+
+<p align="center">
+  <img src="docs/screenshots/showcase-card.png" alt="TrimForge 3D / ZırhHane 3D — 1600x900 Vitrin Kartı PNG Örneği" width="88%" />
+</p>
+
 ### 📱 Mobil Uyumlu & PWA
 - Telefonlarda otomatik 3 sekmeli (`🛡 Zırhlar | ✦ Süsleme | ★ Setler`) dikey düzene geçer, GPU/pil optimizasyonludur ve **Ana Ekrana Ekle (PWA)** ile uygulama gibi kurulabilir.
 
@@ -58,7 +65,7 @@
 | Özellik | Detay |
 | :--- | :--- |
 | **💾 8 Kayıt Slotu & `MCZ-` Kodu** | Tasarımlarını tarayıcıda sakla veya ~23 karakterlik `MCZ-...` kodu / `?kod=` linkiyle paylaş. |
-| **📷 Şeffaf & Stüdyo PNG** | Arka plansız **Şeffaf PNG** *(YouTube thumbnail / Discord profili için)* veya arka planlı stüdyo görseli indir. |
+| **📷 Şeffaf & Vitrin Kartı PNG** | Arka plansız **Şeffaf PNG** *(thumbnail için)* veya skin adı, zırh/süsleme dökümü, `MCZ-` kodu ve tarihli **1600×900 Vitrin Kartı PNG** indir. |
 | **</> 1.21.5+ Komut & Survival** | `1.21.5+ (equipment)` ve `1.21–1.21.4 (ArmorItems)` `/summon` komutu + otomatik Hayatta Kalma malzeme hesaplayıcısı. |
 | **🌐 TR / EN • ↶ Ctrl+Z • ? Rehber** | Tek tık Türkçe/İngilizce geçişi, geri/ileri alma geçmişi, 16 Hazır Efsane Set ve 5 adımlı görselli rehber. |
 
