@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Minecraft 3D Zırh Atölyesi — Armor Stand & Trim Studio</title>
+  </head>
+  <body>
+    <div id="app" class="studio-shell env-forge" data-mobile-tab="armor">
+      <!-- LEFT PANEL: MINECRAFT ARMOR INVENTORY -->
+      <aside class="panel panel-left">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <span class="mc-badge">ENVANTER</span>
+            <h2>ZIRH DOLABI</h2>
+          </div>
+          <div class="armor-rating" title="Toplam Zırh Puanı">
+            <span class="armor-rating-icon">🛡</span>
+            <span id="armor-points-val">0</span><span class="armor-rating-max">/20</span>
+          </div>
+        </div>
+
+        <p class="panel-hint">
+          Zırhları <strong>sürükleyip ortadaki standa bırak</strong> veya hızlı takmak için tıkla.
+        </p>
+
+        <div id="armor-inventory-list" class="inventory-scroll"></div>
+
+        <!-- Leather Dye Strip -->
+        <div class="dye-section">
+          <div class="section-mini-header">
+            <span>Deri Boyası</span>
+            <span id="active-dye-name" class="mini-accent">Doğal</span>
+          </div>
+          <div id="leather-dye-grid" class="dye-grid"></div>
+        </div>
+      </aside>
+
+      <!-- CENTER STAGE: 3D INTERACTIVE VIEWPORT -->
+      <main class="viewport-stage">
+        <!-- Top Floating Studio Bar -->
+        <header class="stage-topbar">
+          <div class="left-top-stack">
+            <div class="brand-left-group">
+              <div class="brand-chip">
+                <span class="brand-cube"></span>
+                <span class="brand-text">ZIRH ATÖLYESİ 3D</span>
+              </div>
+              <div class="control-pill-group model-switcher" id="model-mode-switcher" title="Zırh Standı veya Kendi Skinin">
+                <button class="env-pill active" data-model="stand">🪵 Stand</button>
+                <button class="env-pill" data-model="player">🧑 Skin</button>
+              </div>
+              <button id="btn-accessories" class="icon-btn" title="Elitra, Pelerin, Silah ve Kalkan">
+                <span>⚔</span> Aksesuar
+              </button>
+            </div>
+
+            <!-- Floating Accessories Panel (Elytra / Capes / Weapons / Shields) -->
+            <div id="accessory-panel" class="skin-panel hidden">
+              <div class="skin-panel-head">
+                <span class="mc-badge smithing">AKSESUAR // 3D</span>
+                <button id="btn-close-acc" class="skin-collapse-btn" title="Kapat">✕</button>
+              </div>
+              <div class="acc-grid">
+                <label class="acc-row">
+                  <span>Pelerin</span>
+                  <select id="sel-back-acc" class="mc-select acc-select"></select>
+                </label>
+                <div class="acc-row">
+                  <span>Elitra</span>
+                  <button id="btn-elytra-toggle" class="skin-chip acc-toggle-btn" title="Pelerin seçiliyse Elitra pelerin dokusunu alır!">
+                    Kapalı
+                  </button>
+                </div>
+                <label class="acc-row">
+                  <span>Sağ El</span>
+                  <select id="sel-mainhand" class="mc-select acc-select"></select>
+                </label>
+                <label class="acc-row">
+                  <span>Sol El</span>
+                  <select id="sel-offhand" class="mc-select acc-select"></select>
+                </label>
+              </div>
+            </div>
+
+            <!-- Floating Player Skin Controls Card (directly below Stand/Skin toggle) -->
+            <div id="skin-panel" class="skin-panel hidden">
+              <div class="skin-panel-head">
+                <span class="mc-badge">OYUNCU SKİNİ</span>
+                <button id="btn-toggle-skin-body" class="skin-collapse-btn" title="Paneli küçült / aç">▾</button>
+              </div>
+              <div id="skin-panel-body" class="skin-panel-body">
+                <div class="skin-search-row">
+                  <input
+                    id="skin-username-input"
+                    type="text"
+                    class="skin-input"
+                    placeholder="Minecraft adı (örn. Notch)"
+                    maxlength="20"
+                  />
+                  <button id="btn-fetch-skin" class="skin-fetch-btn">Getir</button>
+                </div>
+
+                <div class="skin-upload-row">
+                  <label for="skin-file-input" class="skin-upload-btn">
+                    📁 Bilgisayardan PNG Yükle
+                  </label>
+                  <input id="skin-file-input" type="file" accept="image/png,image/*" class="hidden-file" />
+                </div>
+
+                <div class="skin-quick-row">
+                  <button id="btn-skin-steve" class="skin-chip active">Steve</button>
+                  <button id="btn-skin-alex" class="skin-chip">Alex</button>
+                  <button id="btn-skin-slim" class="skin-chip" title="Kol kalınlığı: Klasik (4px) veya İnce (3px)">Kol: 4px</button>
+                  <button id="btn-skin-overlay" class="skin-chip active" title="2. Katman (Şapka, Ceket, Kollar)">Katman</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="topbar-controls">
+            <div class="control-pill-group" id="env-switcher" title="Ortam Işığı"></div>
+
+            <select id="pose-select" class="mc-select" title="Zırh Standı Pozu"></select>
+
+            <button id="btn-autorotate" class="icon-btn" title="Otomatik 360° Döndür">
+              <span>↻</span> 360°
+            </button>
+            <button id="btn-glint" class="icon-btn" title="Büyü Parıltısı (Enchant Glint)">
+              <span>✦</span> Büyü
+            </button>
+            <button id="btn-sound" class="icon-btn active" title="Ses Efektleri">
+              <span>🔊</span>
+            </button>
+            <button id="btn-reset-cam" class="icon-btn" title="Kamerayı Sıfırla">
+              <span>⌖</span>
+            </button>
+            <button id="btn-screenshot" class="icon-btn" title="PNG Ekran Görüntüsü İndir">
+              <span>📷</span> PNG
+            </button>
+            <button id="btn-share-code" class="icon-btn accent-btn" title="Tasarım Kodu Oluştur / Yükle (MCZ-...)">
+              <span>🔗</span> Kod
+            </button>
+            <button id="btn-command" class="icon-btn" title="Minecraft 1.21 Komutu Üret">
+              <span>&lt;/&gt;</span> Komut
+            </button>
+            <button id="btn-help" class="icon-btn" title="Nasıl Kullanılır? (Rehber)" aria-label="Rehber">
+              <span>?</span>
+            </button>
+          </div>
+        </header>
+
+        <!-- 3D WebGL Canvas Mount -->
+        <div id="canvas-container" class="canvas-container"></div>
+
+        <!-- Left Floating Equipped Armor HUD (Minecraft 4-slot vertical bar) -->
+        <div class="equipped-hud">
+          <div class="hud-label">KUŞANILAN</div>
+          <div id="equipped-slots" class="equipped-slots"></div>
+        </div>
+
+        <!-- Live Drag Drop Indicator -->
+        <div id="drop-banner" class="drop-banner hidden"></div>
+
+        <!-- Toast Feedback -->
+        <div id="toast-area" class="toast-area"></div>
+
+        <!-- Bottom Stage Actions -->
+        <footer class="stage-bottombar">
+          <div class="bottom-left-group">
+            <button id="btn-feedback" class="feedback-pill" title="Geri Bildirim, İletişim & Lisans">
+              <span>💬</span> İletişim &amp; Lisans
+            </button>
+            <div class="orbit-hint">
+              <span class="key-cap">Sol Tık + Sürükle</span> 360° Döndür
+              <span class="sep">•</span>
+              <span class="key-cap">Tekerlek</span> Yakınlaş
+            </div>
+          </div>
+          <div class="stage-quick-actions">
+            <button id="btn-undo" class="action-btn" title="Geri Al (Ctrl+Z)" disabled>↶</button>
+            <button id="btn-randomize" class="action-btn">🎲 Rastgele Tasarla</button>
+            <button id="btn-clear-all" class="action-btn danger">✕ Temizle</button>
+          </div>
+        </footer>
+      </main>
+
+      <!-- MOBILE TAB SWITCHER (visible only on phones/tablets <= 900px) -->
+      <nav id="mobile-tab-bar" class="mobile-tab-bar" aria-label="Mobil Menü">
+        <button class="mobile-tab-btn active" data-mobile-tab="armor">🛡 Zırhlar</button>
+        <button class="mobile-tab-btn" data-mobile-tab="trims">✦ Süsleme</button>
+        <button class="mobile-tab-btn" data-mobile-tab="presets">★ Setler (16)</button>
+      </nav>
+
+      <!-- RIGHT PANEL: SMITHING TABLE / ARMOR TRIMS & MINERALS -->
+      <aside class="panel panel-right">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <span class="mc-badge smithing">DEMİRCİ MASASI</span>
+            <h2>ZIRH SÜSLEME</h2>
+          </div>
+          <button id="btn-apply-trim-all" class="mini-apply-btn" title="Seçili şablon ve madeni kuşanılan tüm zırhlara uygula">
+            Tüm Sete Uygula
+          </button>
+        </div>
+
+        <!-- Step 1: Trim Mineral Selector -->
+        <div class="smithing-section">
+          <div class="section-mini-header">
+            <span>1. Maden / Renk Seç</span>
+            <span id="active-mineral-label" class="mini-accent">Ametist</span>
+          </div>
+          <p class="micro-hint">Seçmek için tıkla veya süslü zırha sürükleyip rengini değiştir.</p>
+          <div id="mineral-grid" class="mineral-grid"></div>
+        </div>
+
+        <!-- Step 2: Trim Templates Grid -->
+        <div class="smithing-section trims-wrapper">
+          <div class="section-mini-header">
+            <span>2. Süsleme Şablonu Sürükle</span>
+            <div class="mode-toggle" id="trim-drop-mode" title="Şablonu zırh standına bıraktığında tek parçaya mı yoksa tüm sete mi uygulansın?">
+              <button data-mode="single" class="active">Tek Parça</button>
+              <button data-mode="all">Tüm Set</button>
+            </div>
+          </div>
+          <div class="trim-search-row">
+            <input
+              id="trim-search-input"
+              type="text"
+              class="skin-input trim-search-input"
+              placeholder="🔍 Şablon veya yapı ara (örn. antik, end)..."
+            />
+          </div>
+          <div id="trim-grid" class="trim-grid"></div>
+        </div>
+
+        <!-- Step 3: Curated Presets & My Saved Slots -->
+        <div class="presets-section">
+          <div class="section-mini-header">
+            <div class="mode-toggle" id="presets-tab-toggle">
+              <button data-ptab="presets" class="active">★ Hazır (16)</button>
+              <button data-ptab="saved" id="tab-saved-btn">💾 Benim (0/8)</button>
+            </div>
+            <button id="btn-open-code-mini" class="mini-code-link" title="Tasarım Kodu Paylaş / Yükle">
+              🔗 Kod
+            </button>
+          </div>
+          <div id="presets-grid" class="presets-grid"></div>
+          <div id="saved-slots-wrap" class="saved-slots-wrap hidden">
+            <div class="save-name-row">
+              <input
+                id="save-slot-name"
+                type="text"
+                class="skin-input"
+                placeholder="Set adı (örn. PvP Setim)"
+                maxlength="22"
+              />
+            </div>
+            <div id="saved-slots-grid" class="presets-grid"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Minecraft-style Floating Trim Location Tooltip -->
+    <div id="mc-tooltip" class="mc-tooltip hidden" role="tooltip"></div>
+
+    <!-- Custom Pixel-Art Drag Ghost -->
+    <div id="drag-ghost" class="drag-ghost hidden">
+      <img id="drag-ghost-img" alt="" />
+      <img id="drag-ghost-sub" class="drag-ghost-sub hidden" alt="" />
+      <span id="drag-ghost-label" class="drag-ghost-label"></span>
+    </div>
+
+    <!-- First-Visit Interactive Tutorial Modal -->
+    <div id="tutorial-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Zırh Atölyesi Rehberi">
+      <div class="modal-card tutorial-card">
+        <div class="modal-head">
+          <div>
+            <span class="mc-badge">HOŞ GELDİN // REHBER</span>
+            <h3>ZIRH ATÖLYESİ 3D</h3>
+          </div>
+          <button id="btn-close-tutorial" class="icon-btn" aria-label="Kapat">✕</button>
+        </div>
+
+        <div id="tutorial-slides" class="tutorial-slides">
+          <div class="tutorial-slide active" data-step="0">
+            <div class="tut-visual-stage tut-vis-orbit">
+              <div class="tut-orbit-card">
+                <img
+                  src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/armor_stand.png"
+                  alt="Zırh Standı"
+                  class="tut-sprite lg"
+                />
+                <span>Zırh Standı</span>
+              </div>
+              <div class="tut-orbit-ring">
+                <span class="tut-spin-arrow">↻ 360°</span>
+                <span class="tut-swap-arrow">⇄</span>
+              </div>
+              <div class="tut-orbit-card accent">
+                <img
+                  src="https://mc-heads.net/avatar/MHF_Steve/48"
+                  alt="Oyuncu Skini"
+                  class="tut-sprite lg skin-head"
+                />
+                <span>Kendi Skinin</span>
+              </div>
+            </div>
+            <h4>1. 360° Döndür &amp; Kendi Skininde Dene</h4>
+            <p>
+              Ortadaki 3D Zırh Standını fareyle (telefonda parmağınla) <strong>360° her açıdan döndürebilir</strong>,
+              tekerlekle yakınlaşabilirsin. Üst soldan <strong>🧑 Skin</strong> moduna geçip Minecraft kullanıcı adını
+              yazarak veya <strong>.png</strong> yükleyerek zırhları doğrudan kendi skininde deneyebilirsin!
+            </p>
+          </div>
+
+          <div class="tutorial-slide" data-step="1">
+            <div class="tut-visual-stage tut-vis-drag">
+              <div class="tut-mini-inv">
+                <div class="tut-slot">
+                  <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/netherite_helmet.png" alt="Netherit Miğfer" class="tut-sprite" />
+                </div>
+                <div class="tut-slot">
+                  <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/diamond_chestplate.png" alt="Elmas Göğüslük" class="tut-sprite" />
+                </div>
+                <div class="tut-slot highlight">
+                  <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/copper_chestplate.png" alt="Bakır Göğüslük" class="tut-sprite tut-drag-anim" />
+                </div>
+                <div class="tut-slot">
+                  <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/golden_boots.png" alt="Altın Bot" class="tut-sprite" />
+                </div>
+              </div>
+              <span class="tut-flow-arrow">➜</span>
+              <div class="tut-drop-zone">
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/armor_stand.png" alt="Stand" class="tut-sprite lg" />
+                <span class="tut-drop-tag">Bırak!</span>
+              </div>
+            </div>
+            <h4>2. Zırhları Sürükleyip Standa Giydir</h4>
+            <p>
+              Envanterden Netherit, Elmas, Altın, Demir, <strong>Bakır</strong>, Zincir, Deri ve Kaplumbağa
+              parçalarını <strong>sürükleyip 3D standa bırak</strong> ya da tek tıkla / <strong>Tam Set</strong>
+              butonuyla hemen kuşan. Deri zırhları alttaki boyalarla istediğin renge boyayabilirsin.
+            </p>
+          </div>
+
+          <div class="tutorial-slide" data-step="2">
+            <div class="tut-visual-stage tut-vis-smithing">
+              <div class="tut-smith-slot">
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/silence_armor_trim_smithing_template.png" alt="Sessizlik Şablonu" class="tut-sprite" />
+                <span>Şablon</span>
+              </div>
+              <span class="tut-plus">+</span>
+              <div class="tut-smith-slot">
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/netherite_chestplate.png" alt="Zırh" class="tut-sprite" />
+                <span>Zırh</span>
+              </div>
+              <span class="tut-plus">+</span>
+              <div class="tut-smith-slot glow-amethyst">
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/amethyst_shard.png" alt="Ametist" class="tut-sprite" />
+                <span>Maden</span>
+              </div>
+              <span class="tut-flow-arrow">➜</span>
+              <div class="tut-smith-slot result-glow">
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/diamond_chestplate.png" alt="Süslü Zırh" class="tut-sprite" />
+                <span>Süslü ✦</span>
+              </div>
+            </div>
+            <h4>3. Demirci Masası ile Süsleme İşle</h4>
+            <p>
+              Önce kullanmak istediğin <strong>madeni/rengi</strong> seç (Ametist, Elmas, Altın, Kızıltaş, Reçine...),
+              ardından 18 süsleme şablonundan birini <strong>sürükleyip zırhın istediğin parçasının</strong> üstüne
+              bırak! Şablonların üzerine mouse ile gelerek <strong>oyun içinde nerede bulunduğunu</strong> anında
+              görebilirsin.
+            </p>
+          </div>
+
+          <div class="tutorial-slide" data-step="3">
+            <div class="tut-visual-stage tut-vis-extras">
+              <div class="tut-extra-tile">
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/enchanted_book.png" alt="Büyü" class="tut-sprite" />
+                <span>✦ Büyü</span>
+              </div>
+              <div class="tut-extra-tile">
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/nether_star.png" alt="16 Set" class="tut-sprite" />
+                <span>16 Set</span>
+              </div>
+              <div class="tut-extra-tile">
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/spyglass.png" alt="PNG" class="tut-sprite" />
+                <span>📷 PNG</span>
+              </div>
+              <div class="tut-extra-tile">
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/redstone.png" alt="Komut" class="tut-sprite" />
+                <span>/summon</span>
+              </div>
+            </div>
+            <h4>4. Pozlar, Büyü Parıltısı &amp; Oyuna Aktar</h4>
+            <p>
+              <strong>5 farklı poz</strong>, <strong>4 ortam ışığı</strong>, <strong>✦ Büyü parıltısı</strong>,
+              <strong>🎲 Rastgele Tasarla</strong> ve <strong>16 Hazır Efsane Set</strong> ile ilham al.
+              Bitirdiğinde <strong>📷 PNG</strong> indir veya <strong>&lt;/&gt; Komut</strong> ile tasarımını birebir
+              Minecraft'a çağır!
+            </p>
+          </div>
+
+          <div class="tutorial-slide" data-step="4">
+            <div class="tut-visual-stage tut-vis-share">
+              <div class="tut-orbit-card">
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/writable_book.png" alt="Kayıt Slotları" class="tut-sprite" />
+                <span>8 Kayıt Slotu</span>
+              </div>
+              <span class="tut-plus">+</span>
+              <div class="tut-orbit-card accent">
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/name_tag.png" alt="Tasarım Kodu" class="tut-sprite" />
+                <span>MCZ- Kodu</span>
+              </div>
+              <span class="tut-plus">+</span>
+              <div class="tut-orbit-card">
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/ender_pearl.png" alt="Paylaşım Linki" class="tut-sprite" />
+                <span>Link Paylaş</span>
+              </div>
+            </div>
+            <h4>5. Kayıt Slotları &amp; Tasarım Kodu ile Paylaş</h4>
+            <p>
+              Sağ alttaki <strong>💾 Benim</strong> sekmesinden yaptığın tasarımları <strong>8 boş slota</strong>
+              isim verip kalıcı olarak kaydedebilirsin. Üstteki <strong>🔗 Kod</strong> butonuyla kısacık
+              <strong>MCZ-...</strong> kodunu veya paylaşım linkini kopyalayıp arkadaşlarına gönderebilir, gelen
+              kodları yapıştırıp anında yükleyebilirsin!
+            </p>
+          </div>
+        </div>
+
+        <div class="tutorial-footer">
+          <div id="tutorial-dots" class="tutorial-dots">
+            <button class="tut-dot active" data-goto="0" aria-label="Adım 1"></button>
+            <button class="tut-dot" data-goto="1" aria-label="Adım 2"></button>
+            <button class="tut-dot" data-goto="2" aria-label="Adım 3"></button>
+            <button class="tut-dot" data-goto="3" aria-label="Adım 4"></button>
+            <button class="tut-dot" data-goto="4" aria-label="Adım 5"></button>
+          </div>
+          <div class="tutorial-nav-btns">
+            <button id="btn-tut-skip" class="action-btn">Atla</button>
+            <button id="btn-tut-prev" class="action-btn hidden">← Geri</button>
+            <button id="btn-tut-next" class="action-btn primary">İleri →</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Feedback & Contact Modal -->
+    <div id="feedback-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Geri Bildirim ve İletişim">
+      <div class="modal-card feedback-card">
+        <div class="modal-head">
+          <div>
+            <span class="mc-badge">GERİ BİLDİRİM // İLETİŞİM</span>
+            <h3>BANA ULAŞ</h3>
+          </div>
+          <button id="btn-close-feedback" class="icon-btn" aria-label="Kapat">✕</button>
+        </div>
+
+        <p class="modal-desc">
+          Siteyle ilgili önerilerin, hata bildirimlerin veya eklenmesini istediğin fikirler için bana aşağıdaki adreslerden ulaşabilirsin:
+        </p>
+
+        <div class="contact-list">
+          <div class="contact-row">
+            <div class="contact-info">
+              <span class="contact-label">🎮 Discord</span>
+              <span id="contact-discord-val" class="contact-val"></span>
+            </div>
+            <button id="btn-copy-discord" class="action-btn">📋 Kopyala</button>
+          </div>
+
+          <div class="contact-row">
+            <div class="contact-info">
+              <span class="contact-label">✉ E-Posta</span>
+              <span id="contact-email-val" class="contact-val"></span>
+            </div>
+            <div class="contact-btn-group">
+              <button id="btn-copy-email" class="action-btn">📋 Kopyala</button>
+              <a id="btn-mailto-email" class="action-btn primary" href="#">Mail At</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="legal-box">
+          <p class="legal-en">
+            NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
+          </p>
+          <p class="legal-tr">
+            Resmi bir Minecraft ürünü değildir. Mojang veya Microsoft tarafından onaylanmamış ya da ilişkili değildir.
+          </p>
+          <div class="legal-meta">
+            <span>© 2026 Lurall • Zırh Atölyesi 3D</span>
+            <span>Varlıklar: Three.js • misode/mcmeta • mcasset.cloud</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Design Code Share & Load Modal -->
+    <div id="code-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Tasarım Kodu Paylaş ve Yükle">
+      <div class="modal-card code-modal-card">
+        <div class="modal-head">
+          <div>
+            <span class="mc-badge">TASARIM KODU // PAYLAŞ</span>
+            <h3>KOD OLUŞTUR &amp; YÜKLE</h3>
+          </div>
+          <button id="btn-close-code-modal" class="icon-btn" aria-label="Kapat">✕</button>
+        </div>
+
+        <p class="modal-desc">
+          Mevcut tasarımının kısa kodu aşağıda! Arkadaşına bu kodu veya linki göndererek aynı tasarımı tek tıkla açmasını sağlayabilirsin:
+        </p>
+
+        <div class="code-output-row">
+          <code id="design-code-output" class="design-code-pill">MCZ-</code>
+          <button id="btn-copy-design-code" class="action-btn primary">📋 Kopyala</button>
+          <button id="btn-copy-share-link" class="action-btn">🔗 Link</button>
+        </div>
+
+        <div class="code-divider"></div>
+
+        <p class="modal-desc">
+          Bir arkadaşının gönderdiği <strong>MCZ-...</strong> kodunu (veya paylaşım linkini) buraya yapıştırıp yükle:
+        </p>
+        <div class="code-import-row">
+          <input
+            id="design-code-input"
+            type="text"
+            class="skin-input code-input"
+            placeholder="MCZ-... kodunu veya linki yapıştır"
+          />
+          <button id="btn-load-design-code" class="action-btn primary">⚡ Yükle</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Minecraft Command & Survival Cost Modal -->
+    <div id="command-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Oyun İçi Komut Üretici">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <span class="mc-badge">MİNECRAFT KOMUT &amp; SURVİVAL</span>
+            <h3>KOMUT ÜRETİCİ &amp; MALİYET</h3>
+          </div>
+          <button id="btn-close-modal" class="icon-btn" aria-label="Kapat">✕</button>
+        </div>
+
+        <div class="cmd-version-row">
+          <span class="cmd-ver-label">Oyun Sürümü:</span>
+          <div class="mode-toggle" id="cmd-version-toggle">
+            <button data-ver="1.21.5+" class="active">1.21.5+ / 2026 (Bakır Uyumlu)</button>
+            <button data-ver="1.21.4">1.21 – 1.21.4</button>
+          </div>
+        </div>
+
+        <pre id="command-output" class="command-box"></pre>
+
+        <div class="survival-cost-box">
+          <div class="section-mini-header">
+            <span>⛏ Hayatta Kalma (Survival) Malzeme Listesi</span>
+          </div>
+          <div id="survival-cost-list" class="survival-cost-list"></div>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-copy-command" class="action-btn primary">📋 Komutu Kopyala</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,1881 @@
+import './style.css';
+import {
+  CONTACT_INFO,
+  ARMOR_SLOTS,
+  ARMOR_MATERIALS,
+  TRIM_MATERIALS,
+  TRIM_PATTERNS,
+  LEATHER_DYES,
+  POSES,
+  ENVIRONMENTS,
+  BACK_ACCESSORIES,
+  MAINHAND_WEAPONS,
+  OFFHAND_SHIELDS,
+  PRESETS,
+} from './data/minecraftData.js';
+import {
+  getArmorIcon,
+  getMineralIcon,
+  getTrimTemplateIcon,
+} from './textures/pixelArtGenerator.js';
+import {
+  getVanillaArmorIconUrl,
+  getVanillaMineralIconUrl,
+  getVanillaTrimIconUrl,
+  getTintedLeatherIconDataUrl,
+} from './textures/mcAssetsApi.js';
+import { ArmorStandScene } from './scene/ArmorStandScene.js';
+import {
+  createDefaultSkinCanvas,
+  detectSlimSkin,
+  fetchSkinByUsername,
+  loadSkinFromFile,
+} from './textures/skinLoader.js';
+import { encodeDesign, decodeDesign } from './utils/designCodec.js';
+import { soundEngine } from './audio/soundEffects.js';
+
+// =========================================================
+// APPLICATION STATE
+// =========================================================
+const state = {
+  equipped: {
+    helmet: null,     // { material, dye?, trim?: { pattern, material } }
+    chestplate: null,
+    leggings: null,
+    boots: null,
+  },
+  activeMineral: 'amethyst',
+  activeTrimPattern: 'silence',
+  activeDye: LEATHER_DYES[0].hex,
+  trimDropMode: 'single', // 'single' | 'all'
+  environment: 'forge',
+  pose: 'classic',
+  glint: false,
+  autoRotate: false,
+  modelMode: 'stand', // 'stand' | 'player'
+  skinSlim: false,
+  skinOverlay: true,
+  skinPreset: 'steve', // 'steve' | 'alex' | 'custom'
+  backAccessory: 'none',
+  elytraEnabled: false,
+  mainhandWeapon: 'none',
+  offhandShield: 'none',
+  trimSearchQuery: '',
+  cmdVersion: '1.21.5+',
+};
+
+// Undo / Redo History Stack (Ctrl+Z / Ctrl+Y)
+const undoStack = [];
+const redoStack = [];
+const MAX_HISTORY = 35;
+let isRestoringHistory = false;
+
+function captureSnapshot() {
+  return JSON.stringify({
+    equipped: state.equipped,
+    environment: state.environment,
+    pose: state.pose,
+    glint: state.glint,
+    activeDye: state.activeDye,
+    backAccessory: state.backAccessory,
+    elytraEnabled: state.elytraEnabled,
+    mainhandWeapon: state.mainhandWeapon,
+    offhandShield: state.offhandShield,
+  });
+}
+
+function pushUndoSnapshot() {
+  if (isRestoringHistory) return;
+  const snap = captureSnapshot();
+  if (undoStack.length > 0 && undoStack[undoStack.length - 1] === snap) return;
+  undoStack.push(snap);
+  if (undoStack.length > MAX_HISTORY) undoStack.shift();
+  redoStack.length = 0;
+  updateUndoButtonState();
+}
+
+function updateUndoButtonState() {
+  const btn = document.getElementById('btn-undo');
+  if (btn) btn.disabled = undoStack.length === 0;
+}
+
+function restoreSnapshot(snapStr) {
+  isRestoringHistory = true;
+  try {
+    const snap = JSON.parse(snapStr);
+    ARMOR_SLOTS.forEach(({ id }) => {
+      const piece = snap.equipped?.[id] || null;
+      state.equipped[id] = piece;
+      scene.setArmorSlot(id, piece, false);
+    });
+    if (snap.activeDye) {
+      state.activeDye = snap.activeDye;
+      const foundDye = LEATHER_DYES.find((d) => d.hex.toLowerCase() === snap.activeDye.toLowerCase());
+      activeDyeNameEl.textContent = foundDye ? foundDye.name : 'Özel';
+      renderLeatherDyes();
+    }
+    if (snap.environment) setEnvironment(snap.environment);
+    if (snap.pose) {
+      state.pose = snap.pose;
+      poseSelectEl.value = snap.pose;
+      scene.setPose(snap.pose);
+    }
+    setGlint(!!snap.glint);
+    setAccessories(
+      snap.backAccessory || 'none',
+      snap.mainhandWeapon || 'none',
+      snap.offhandShield || 'none',
+      !!snap.elytraEnabled
+    );
+    refreshUI();
+  } finally {
+    isRestoringHistory = false;
+    updateUndoButtonState();
+  }
+}
+
+function performUndo() {
+  if (undoStack.length === 0) return;
+  redoStack.push(captureSnapshot());
+  const prev = undoStack.pop();
+  restoreSnapshot(prev);
+  soundEngine.playUnequip();
+  showToast('Geri alındı (Ctrl+Z)', '#9b99b2');
+}
+
+function performRedo() {
+  if (redoStack.length === 0) return;
+  undoStack.push(captureSnapshot());
+  const next = redoStack.pop();
+  restoreSnapshot(next);
+  soundEngine.playClick();
+  showToast('İleri alındı (Ctrl+Y)', '#3ee3dc');
+}
+
+// Drag controller state
+const drag = {
+  active: false,
+  started: false,
+  payload: null, // { type: 'armor'|'trim'|'mineral', ... }
+  startX: 0,
+  startY: 0,
+  sourceEl: null,
+  hoveredSlot: null,
+  hoveredHudSlot: null,
+};
+
+const appShell = document.getElementById('app');
+const canvasContainer = document.getElementById('canvas-container');
+const scene = new ArmorStandScene(canvasContainer);
+
+// DOM References
+const armorInventoryEl = document.getElementById('armor-inventory-list');
+const armorPointsEl = document.getElementById('armor-points-val');
+const leatherDyeGridEl = document.getElementById('leather-dye-grid');
+const activeDyeNameEl = document.getElementById('active-dye-name');
+const equippedSlotsEl = document.getElementById('equipped-slots');
+const mineralGridEl = document.getElementById('mineral-grid');
+const activeMineralLabelEl = document.getElementById('active-mineral-label');
+const trimGridEl = document.getElementById('trim-grid');
+const presetsGridEl = document.getElementById('presets-grid');
+const envSwitcherEl = document.getElementById('env-switcher');
+const poseSelectEl = document.getElementById('pose-select');
+const dropBannerEl = document.getElementById('drop-banner');
+const toastAreaEl = document.getElementById('toast-area');
+
+const dragGhostEl = document.getElementById('drag-ghost');
+const dragGhostImg = document.getElementById('drag-ghost-img');
+const dragGhostSub = document.getElementById('drag-ghost-sub');
+const dragGhostLabel = document.getElementById('drag-ghost-label');
+const mcTooltipEl = document.getElementById('mc-tooltip');
+
+function showTrimTooltip(pat, clientX, clientY) {
+  if (drag.started) {
+    mcTooltipEl.classList.add('hidden');
+    return;
+  }
+  mcTooltipEl.innerHTML = `
+    <div class="mc-tt-title rarity-${pat.rarity || 'common'}">${pat.name} (${pat.en})</div>
+    <div class="mc-tt-sub">📍 ${pat.origin}</div>
+    <div class="mc-tt-loc"><strong>Nerede Bulunur:</strong> ${pat.where}</div>
+    <div class="mc-tt-dupe">💎 Çoğaltma: 7 Elmas + ${pat.dupe}</div>
+  `;
+  mcTooltipEl.classList.remove('hidden');
+
+  const pad = 14;
+  const rect = mcTooltipEl.getBoundingClientRect();
+  let left = clientX - rect.width - pad;
+  if (left < 10) left = clientX + pad;
+  let top = clientY - rect.height / 2;
+  if (top < 10) top = 10;
+  if (top + rect.height > window.innerHeight - 10) {
+    top = window.innerHeight - rect.height - 10;
+  }
+  mcTooltipEl.style.left = `${left}px`;
+  mcTooltipEl.style.top = `${top}px`;
+}
+
+function hideTrimTooltip() {
+  mcTooltipEl.classList.add('hidden');
+}
+
+// =========================================================
+// HELPERS & TOAST
+// =========================================================
+function getMineral(id) {
+  return TRIM_MATERIALS.find((m) => m.id === id) || TRIM_MATERIALS[0];
+}
+
+function getPattern(id) {
+  return TRIM_PATTERNS.find((p) => p.id === id) || TRIM_PATTERNS[0];
+}
+
+function getSlotMeta(id) {
+  return ARMOR_SLOTS.find((s) => s.id === id);
+}
+
+function showToast(msg, accent = '#3ee3dc') {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.borderLeftColor = accent;
+  el.textContent = msg;
+  toastAreaEl.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(-6px)';
+    el.style.transition = 'all 0.25s ease';
+    setTimeout(() => el.remove(), 260);
+  }, 2100);
+}
+
+// =========================================================
+// CORE EQUIP / TRIM OPERATIONS
+// =========================================================
+function equipArmorPiece(slot, materialId, options = {}) {
+  const { preserveTrim = true, silent = false, dye = null, skipUndo = false } = options;
+  const mat = ARMOR_MATERIALS[materialId];
+  if (!mat || !mat.slots.includes(slot)) return;
+  if (!skipUndo) pushUndoSnapshot();
+
+  const existingTrim = preserveTrim && state.equipped[slot]?.trim ? { ...state.equipped[slot].trim } : null;
+  const piece = {
+    material: materialId,
+    dye: materialId === 'leather' ? (dye || state.activeDye) : null,
+    trim: existingTrim,
+  };
+
+  state.equipped[slot] = piece;
+  scene.setArmorSlot(slot, piece, true);
+  scene.spawnSlotBurst(slot, piece.dye || mat.light);
+
+  if (!silent) {
+    soundEngine.playEquip(materialId);
+    showToast(`${mat.name} ${getSlotMeta(slot).name} kuşanıldı!`, piece.dye || mat.light);
+  }
+  refreshUI();
+}
+
+function equipFullSet(materialId) {
+  const mat = ARMOR_MATERIALS[materialId];
+  if (!mat) return;
+  pushUndoSnapshot();
+  mat.slots.forEach((slot) => {
+    equipArmorPiece(slot, materialId, { preserveTrim: true, silent: true, skipUndo: true });
+  });
+  soundEngine.playEquip(materialId);
+  showToast(`${mat.name} tam zırh seti kuşanıldı!`, mat.light);
+}
+
+function unequipSlot(slot) {
+  if (!state.equipped[slot]) return;
+  pushUndoSnapshot();
+  state.equipped[slot] = null;
+  scene.setArmorSlot(slot, null, false);
+  soundEngine.playUnequip();
+  refreshUI();
+}
+
+function applyTrimToSlot(slot, patternId, mineralId, silent = false) {
+  const piece = state.equipped[slot];
+  if (!piece) {
+    if (!silent) {
+      showToast(`Önce ${getSlotMeta(slot).name} yuvasına bir zırh yerleştir!`, '#f5b942');
+    }
+    return false;
+  }
+  if (!silent) pushUndoSnapshot();
+
+  piece.trim = { pattern: patternId, material: mineralId };
+  scene.setArmorSlot(slot, piece, true);
+  const mineral = getMineral(mineralId);
+  scene.spawnSlotBurst(slot, mineral.uiColor);
+
+  if (!silent) {
+    soundEngine.playTrimApply();
+    showToast(
+      `${getSlotMeta(slot).name}: ${getPattern(patternId).name} (${mineral.name}) uygulandı!`,
+      mineral.uiColor
+    );
+  }
+  refreshUI();
+  return true;
+}
+
+function applyTrimToAllEquipped(patternId, mineralId) {
+  const equippedSlots = ARMOR_SLOTS.map((s) => s.id).filter((id) => !!state.equipped[id]);
+  if (equippedSlots.length === 0) {
+    showToast('Süsleme uygulamak için önce en az bir zırh kuşan!', '#f5b942');
+    return;
+  }
+  pushUndoSnapshot();
+  equippedSlots.forEach((slot) => applyTrimToSlot(slot, patternId, mineralId, true));
+  const mineral = getMineral(mineralId);
+  soundEngine.playTrimApply();
+  showToast(
+    `Tüm sete "${getPattern(patternId).name}" (${mineral.name}) işlendi!`,
+    mineral.uiColor
+  );
+}
+
+function recolorTrimOnSlot(slot, mineralId) {
+  const piece = state.equipped[slot];
+  if (!piece) {
+    showToast(`Önce ${getSlotMeta(slot).name} yuvasına zırh koy!`, '#f5b942');
+    return;
+  }
+  const patternToUse = piece.trim ? piece.trim.pattern : state.activeTrimPattern;
+  applyTrimToSlot(slot, patternToUse, mineralId);
+}
+
+function removeTrimFromSlot(slot) {
+  const piece = state.equipped[slot];
+  if (!piece || !piece.trim) return;
+  pushUndoSnapshot();
+  piece.trim = null;
+  scene.setArmorSlot(slot, piece, true);
+  soundEngine.playUnequip();
+  showToast(`${getSlotMeta(slot).name} süslemesi kaldırıldı.`, '#9b99b2');
+  refreshUI();
+}
+
+function applyPreset(preset) {
+  pushUndoSnapshot();
+  let presetDye = null;
+  ARMOR_SLOTS.forEach(({ id }) => {
+    const cfg = preset.armor[id];
+    if (cfg) {
+      if (cfg.material === 'leather' && cfg.dye && !presetDye) {
+        presetDye = cfg.dye;
+      }
+      state.equipped[id] = {
+        material: cfg.material,
+        dye: cfg.dye || null,
+        trim: cfg.trim ? { ...cfg.trim } : null,
+      };
+      scene.setArmorSlot(id, state.equipped[id], true);
+      scene.spawnSlotBurst(id, cfg.trim ? getMineral(cfg.trim.material).uiColor : '#8cfcf2');
+    } else {
+      state.equipped[id] = null;
+      scene.setArmorSlot(id, null, false);
+    }
+  });
+
+  if (presetDye) {
+    state.activeDye = presetDye;
+    const foundDye = LEATHER_DYES.find((d) => d.hex.toLowerCase() === presetDye.toLowerCase());
+    activeDyeNameEl.textContent = foundDye ? foundDye.name : 'Özel';
+    renderLeatherDyes();
+  }
+
+  if (preset.env) setEnvironment(preset.env);
+  if (preset.pose) {
+    state.pose = preset.pose;
+    poseSelectEl.value = preset.pose;
+    scene.setPose(preset.pose);
+  }
+  setGlint(!!preset.glint);
+  soundEngine.playTrimApply();
+  showToast(`"${preset.name}" efsane seti yüklendi!`, '#f5b942');
+  refreshUI();
+}
+
+function randomizeDesign() {
+  pushUndoSnapshot();
+  const mats = ['netherite', 'diamond', 'gold', 'iron', 'copper', 'chainmail', 'leather'];
+  const baseMat = mats[Math.floor(Math.random() * mats.length)];
+  const pattern = TRIM_PATTERNS[Math.floor(Math.random() * TRIM_PATTERNS.length)];
+  const mineral = TRIM_MATERIALS[Math.floor(Math.random() * TRIM_MATERIALS.length)];
+  const secondMineral =
+    Math.random() > 0.55
+      ? TRIM_MATERIALS[Math.floor(Math.random() * TRIM_MATERIALS.length)]
+      : mineral;
+  const dye = LEATHER_DYES[Math.floor(Math.random() * LEATHER_DYES.length)].hex;
+
+  state.activeMineral = mineral.id;
+  state.activeTrimPattern = pattern.id;
+
+  ARMOR_SLOTS.forEach(({ id }, idx) => {
+    const chosenMin = idx % 2 === 0 ? mineral.id : secondMineral.id;
+    state.equipped[id] = {
+      material: baseMat,
+      dye: baseMat === 'leather' ? dye : null,
+      trim: { pattern: pattern.id, material: chosenMin },
+    };
+    scene.setArmorSlot(id, state.equipped[id], true);
+    scene.spawnSlotBurst(id, getMineral(chosenMin).uiColor);
+  });
+
+  soundEngine.playTrimApply();
+  showToast(
+    `Rastgele: ${ARMOR_MATERIALS[baseMat].name} + ${pattern.name} (${mineral.name})`,
+    mineral.uiColor
+  );
+  renderMinerals();
+  renderTrims();
+  refreshUI();
+}
+
+function clearAllArmor() {
+  pushUndoSnapshot();
+  ARMOR_SLOTS.forEach(({ id }) => {
+    state.equipped[id] = null;
+    scene.setArmorSlot(id, null, false);
+  });
+  setAccessories('none', 'none', 'none', false);
+  soundEngine.playUnequip();
+  showToast('Zırh standı temizlendi.', '#9b99b2');
+  refreshUI();
+}
+
+function setEnvironment(envId) {
+  state.environment = envId;
+  appShell.className = `studio-shell env-${envId}`;
+  scene.setEnvironment(envId);
+  envSwitcherEl.querySelectorAll('.env-pill').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.env === envId);
+  });
+}
+
+function setGlint(enabled) {
+  state.glint = enabled;
+  scene.setGlint(enabled);
+  document.getElementById('btn-glint').classList.toggle('active', enabled);
+}
+
+// =========================================================
+// RENDER UI COMPONENTS
+// =========================================================
+function renderArmorInventory() {
+  armorInventoryEl.innerHTML = '';
+  const orderedTiers = ['netherite', 'diamond', 'gold', 'iron', 'copper', 'chainmail', 'leather', 'turtle'];
+
+  orderedTiers.forEach((matId) => {
+    const mat = ARMOR_MATERIALS[matId];
+    const card = document.createElement('div');
+    card.className = 'armor-tier-card';
+
+    const header = document.createElement('div');
+    header.className = 'tier-header';
+    const dotColor = matId === 'leather' ? state.activeDye : mat.base;
+    const newBadge = mat.isNew ? '<span class="tier-new-badge">YENİ</span>' : '';
+    header.innerHTML = `
+      <span class="tier-name">
+        <span class="tier-dot" style="background:${dotColor}"></span>
+        ${mat.name}
+        ${newBadge}
+      </span>
+    `;
+
+    if (mat.slots.length > 1) {
+      const fullBtn = document.createElement('button');
+      fullBtn.className = 'full-set-btn';
+      fullBtn.textContent = 'Tam Set';
+      fullBtn.addEventListener('click', () => equipFullSet(matId));
+      header.appendChild(fullBtn);
+    }
+
+    card.appendChild(header);
+
+    const grid = document.createElement('div');
+    grid.className = 'tier-slots';
+
+    ARMOR_SLOTS.forEach((slotObj) => {
+      if (!mat.slots.includes(slotObj.id)) return;
+      const slotEl = document.createElement('div');
+      slotEl.className = 'mc-slot';
+      const isEquipped = state.equipped[slotObj.id]?.material === matId;
+      if (isEquipped) slotEl.classList.add('equipped-indicator');
+
+      const dye = matId === 'leather' ? state.activeDye : null;
+      const fallbackUrl = getArmorIcon(slotObj.id, matId, dye);
+      const initialUrl = matId === 'leather' ? fallbackUrl : getVanillaArmorIconUrl(slotObj.id, matId);
+
+      slotEl.title = `${mat.name} ${slotObj.name} — Sürükle veya Tıkla`;
+      const img = document.createElement('img');
+      img.src = initialUrl;
+      img.alt = `${mat.name} ${slotObj.name}`;
+      img.onerror = () => { img.src = fallbackUrl; };
+
+      const tag = document.createElement('span');
+      tag.className = 'slot-tag';
+      tag.textContent = slotObj.short;
+      slotEl.appendChild(img);
+      slotEl.appendChild(tag);
+
+      const payload = {
+        type: 'armor',
+        slot: slotObj.id,
+        material: matId,
+        dye,
+        icon: initialUrl,
+        label: `${mat.name} ${slotObj.name}`,
+      };
+
+      if (matId === 'leather') {
+        getTintedLeatherIconDataUrl(slotObj.id, dye)
+          .then((tintedUrl) => {
+            img.src = tintedUrl;
+            payload.icon = tintedUrl;
+          })
+          .catch(() => {});
+      }
+
+      attachDraggable(slotEl, payload);
+
+      grid.appendChild(slotEl);
+    });
+
+    card.appendChild(grid);
+    armorInventoryEl.appendChild(card);
+  });
+}
+
+function renderLeatherDyes() {
+  leatherDyeGridEl.innerHTML = '';
+  LEATHER_DYES.forEach((d) => {
+    const sw = document.createElement('button');
+    sw.className = 'dye-swatch' + (state.activeDye === d.hex ? ' active' : '');
+    sw.style.background = d.hex;
+    sw.title = `Deri Boyası: ${d.name}`;
+    sw.addEventListener('click', () => {
+      state.activeDye = d.hex;
+      activeDyeNameEl.textContent = d.name;
+      soundEngine.playDye();
+      // Also update any currently equipped leather pieces
+      let updated = false;
+      ARMOR_SLOTS.forEach(({ id }) => {
+        if (state.equipped[id]?.material === 'leather') {
+          state.equipped[id].dye = d.hex;
+          scene.setArmorSlot(id, state.equipped[id], true);
+          updated = true;
+        }
+      });
+      if (updated) showToast(`Deri zırhlar ${d.name} rengine boyandı!`, d.hex);
+      renderLeatherDyes();
+      renderArmorInventory();
+      renderEquippedHUD();
+    });
+    leatherDyeGridEl.appendChild(sw);
+  });
+}
+
+function renderEquippedHUD() {
+  equippedSlotsEl.innerHTML = '';
+  let totalPoints = 0;
+
+  ARMOR_SLOTS.forEach((slotObj) => {
+    const piece = state.equipped[slotObj.id];
+    const el = document.createElement('div');
+    el.className = 'hud-slot' + (piece ? ' filled' : '');
+    el.dataset.hudSlot = slotObj.id;
+
+    if (piece) {
+      const mat = ARMOR_MATERIALS[piece.material];
+      totalPoints += mat.armorPoints[slotObj.id] || 0;
+      const fallbackUrl = getArmorIcon(slotObj.id, piece.material, piece.dye);
+      const iconUrl =
+        piece.material === 'leather' ? fallbackUrl : getVanillaArmorIconUrl(slotObj.id, piece.material);
+      const trimInfo = piece.trim
+        ? ` • Süsleme: ${getPattern(piece.trim.pattern).name} (${getMineral(piece.trim.material).name})`
+        : '';
+      el.title = `${mat.name} ${slotObj.name}${trimInfo}`;
+
+      const hudImg = document.createElement('img');
+      hudImg.className = 'hud-item-icon';
+      hudImg.src = iconUrl;
+      hudImg.alt = slotObj.name;
+      hudImg.onerror = () => { hudImg.src = fallbackUrl; };
+      el.appendChild(hudImg);
+
+      if (piece.material === 'leather') {
+        getTintedLeatherIconDataUrl(slotObj.id, piece.dye)
+          .then((tinted) => { hudImg.src = tinted; })
+          .catch(() => {});
+      }
+
+      if (piece.trim) {
+        const min = getMineral(piece.trim.material);
+        const badge = document.createElement('span');
+        badge.className = 'hud-trim-badge';
+        badge.style.background = min.uiColor;
+        badge.title = `${getPattern(piece.trim.pattern).name} (${min.name})`;
+        el.appendChild(badge);
+
+        const clearTrimBtn = document.createElement('button');
+        clearTrimBtn.className = 'hud-clear-trim-btn';
+        clearTrimBtn.textContent = '✦';
+        clearTrimBtn.title = 'Süslemeyi kaldır';
+        clearTrimBtn.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          removeTrimFromSlot(slotObj.id);
+        });
+        el.appendChild(clearTrimBtn);
+      }
+
+      const removeBtn = document.createElement('button');
+      removeBtn.className = 'hud-remove-btn';
+      removeBtn.textContent = '×';
+      removeBtn.title = 'Zırhı çıkar';
+      removeBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        unequipSlot(slotObj.id);
+      });
+      el.appendChild(removeBtn);
+    } else {
+      el.title = `Boş ${slotObj.name} Yuvası`;
+      el.innerHTML = `<span class="hud-empty-label">${slotObj.short}</span>`;
+    }
+
+    equippedSlotsEl.appendChild(el);
+  });
+
+  armorPointsEl.textContent = totalPoints;
+}
+
+function renderMinerals() {
+  mineralGridEl.innerHTML = '';
+  const activeMin = getMineral(state.activeMineral);
+  activeMineralLabelEl.textContent = activeMin.name;
+  activeMineralLabelEl.style.color = activeMin.uiColor;
+
+  TRIM_MATERIALS.forEach((m) => {
+    const btn = document.createElement('div');
+    btn.className = 'mineral-btn' + (state.activeMineral === m.id ? ' active' : '');
+    btn.style.setProperty('--mineral-glow', m.uiColor);
+    const fallbackUrl = getMineralIcon(m.id);
+    const iconUrl = getVanillaMineralIconUrl(m.id);
+    btn.title = `${m.name} (${m.en}) — Seçmek için tıkla veya zırha sürükle`;
+
+    const img = document.createElement('img');
+    img.src = iconUrl;
+    img.alt = m.name;
+    img.onerror = () => { img.src = fallbackUrl; };
+    btn.appendChild(img);
+
+    attachDraggable(btn, {
+      type: 'mineral',
+      mineral: m.id,
+      icon: iconUrl,
+      label: `${m.name} Madeni`,
+    });
+
+    mineralGridEl.appendChild(btn);
+  });
+}
+
+function renderTrims() {
+  trimGridEl.innerHTML = '';
+  const activeMin = getMineral(state.activeMineral);
+  const mineralIcon = getVanillaMineralIconUrl(state.activeMineral);
+  const query = state.trimSearchQuery.trim().toLocaleLowerCase('tr');
+
+  const filtered = TRIM_PATTERNS.filter((pat) => {
+    if (!query) return true;
+    return (
+      pat.name.toLocaleLowerCase('tr').includes(query) ||
+      pat.en.toLowerCase().includes(query) ||
+      pat.origin.toLocaleLowerCase('tr').includes(query)
+    );
+  });
+
+  if (filtered.length === 0) {
+    trimGridEl.innerHTML = '<div class="trim-empty-msg">Eşleşen şablon bulunamadı.</div>';
+    return;
+  }
+
+  filtered.forEach((pat) => {
+    const card = document.createElement('div');
+    card.className = 'trim-card' + (state.activeTrimPattern === pat.id ? ' active' : '');
+    const fallbackUrl = getTrimTemplateIcon(pat.id, activeMin.uiColor);
+    const iconUrl = getVanillaTrimIconUrl(pat.id);
+
+    const img = document.createElement('img');
+    img.src = iconUrl;
+    img.alt = pat.name;
+    img.onerror = () => { img.src = fallbackUrl; };
+    card.appendChild(img);
+
+    const nameEl = document.createElement('span');
+    nameEl.className = 'trim-card-name';
+    nameEl.textContent = pat.name;
+    const origEl = document.createElement('span');
+    origEl.className = 'trim-card-origin';
+    origEl.textContent = pat.origin;
+    card.appendChild(nameEl);
+    card.appendChild(origEl);
+
+    card.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'touch') showTrimTooltip(pat, e.clientX, e.clientY);
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (e.pointerType !== 'touch') showTrimTooltip(pat, e.clientX, e.clientY);
+    });
+    card.addEventListener('pointerleave', hideTrimTooltip);
+    card.addEventListener('pointerdown', hideTrimTooltip);
+
+    attachDraggable(card, {
+      type: 'trim',
+      pattern: pat.id,
+      mineral: state.activeMineral,
+      icon: iconUrl,
+      subIcon: mineralIcon,
+      label: `${pat.name} (${activeMin.name})`,
+    });
+
+    trimGridEl.appendChild(card);
+  });
+}
+
+function renderPresets() {
+  presetsGridEl.innerHTML = '';
+  const countEl = document.getElementById('presets-count');
+  if (countEl) countEl.textContent = `${PRESETS.length} Set`;
+  PRESETS.forEach((preset) => {
+    const btn = document.createElement('button');
+    btn.className = 'preset-btn';
+    btn.innerHTML = `
+      <span class="preset-title">${preset.name}</span>
+      <span class="preset-sub">${preset.desc}</span>
+    `;
+    btn.addEventListener('click', () => applyPreset(preset));
+    presetsGridEl.appendChild(btn);
+  });
+}
+
+function renderTopControls() {
+  envSwitcherEl.innerHTML = '';
+  Object.values(ENVIRONMENTS).forEach((env) => {
+    const btn = document.createElement('button');
+    btn.className = 'env-pill' + (state.environment === env.id ? ' active' : '');
+    btn.dataset.env = env.id;
+    btn.textContent = env.name.split(' ')[0];
+    btn.title = `Ortam: ${env.name}`;
+    btn.addEventListener('click', () => {
+      soundEngine.playClick();
+      setEnvironment(env.id);
+    });
+    envSwitcherEl.appendChild(btn);
+  });
+
+  poseSelectEl.innerHTML = '';
+  Object.values(POSES).forEach((p) => {
+    const opt = document.createElement('option');
+    opt.value = p.id;
+    opt.textContent = `Poz: ${p.name}`;
+    poseSelectEl.appendChild(opt);
+  });
+  poseSelectEl.value = state.pose;
+  poseSelectEl.addEventListener('change', (e) => {
+    state.pose = e.target.value;
+    scene.setPose(state.pose);
+    soundEngine.playClick();
+  });
+}
+
+function refreshUI() {
+  renderArmorInventory();
+  renderEquippedHUD();
+}
+
+// =========================================================
+// POINTER-BASED DRAG & DROP TO 3D ARMOR STAND & HUD SLOTS
+// =========================================================
+function attachDraggable(el, payload) {
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    drag.active = true;
+    drag.started = false;
+    drag.payload = payload;
+    drag.startX = e.clientX;
+    drag.startY = e.clientY;
+    drag.sourceEl = el;
+    drag.hoveredSlot = null;
+    drag.hoveredHudSlot = null;
+  });
+}
+
+function updateDragVisuals(clientX, clientY) {
+  dragGhostEl.style.left = `${clientX}px`;
+  dragGhostEl.style.top = `${clientY}px`;
+
+  // Check if hovering over one of the 4 vertical HUD slots
+  let hudSlot = null;
+  document.querySelectorAll('.hud-slot').forEach((el) => {
+    const r = el.getBoundingClientRect();
+    const inside = clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom;
+    el.classList.toggle('drop-hover', inside);
+    if (inside) hudSlot = el.dataset.hudSlot;
+  });
+  drag.hoveredHudSlot = hudSlot;
+
+  // Raycast against 3D Armor Stand
+  const hit = scene.raycastArmorSlot(clientX, clientY);
+  const p = drag.payload;
+
+  if (p.type === 'armor') {
+    const highlightColor = p.dye || ARMOR_MATERIALS[p.material].light;
+    if (hudSlot === p.slot || hit.insideViewport) {
+      scene.setHighlightSlot(p.slot, highlightColor);
+      drag.hoveredSlot = p.slot;
+      dropBannerEl.textContent = `Standın ${getSlotMeta(p.slot).name} kısmına "${p.label}" bırak`;
+      dropBannerEl.style.borderColor = highlightColor;
+      dropBannerEl.classList.remove('hidden');
+    } else {
+      scene.setHighlightSlot(null);
+      drag.hoveredSlot = null;
+      dropBannerEl.classList.add('hidden');
+    }
+    return;
+  }
+
+  if (p.type === 'trim' || p.type === 'mineral') {
+    const minColor = getMineral(p.mineral).uiColor;
+    const targetSlot = hudSlot || hit.slot;
+    drag.hoveredSlot = targetSlot;
+
+    if (targetSlot) {
+      scene.setHighlightSlot(targetSlot, minColor);
+      const hasArmor = !!state.equipped[targetSlot];
+      if (!hasArmor) {
+        dropBannerEl.textContent = `⚠ ${getSlotMeta(targetSlot).name} yuvasında henüz zırh yok!`;
+        dropBannerEl.style.borderColor = '#f5b942';
+      } else if (p.type === 'trim') {
+        const scopeTxt =
+          state.trimDropMode === 'all'
+            ? 'TÜM SETE'
+            : `${getSlotMeta(targetSlot).name} üzerine`;
+        dropBannerEl.textContent = `✦ ${scopeTxt} "${getPattern(p.pattern).name}" (${getMineral(p.mineral).name}) uygula`;
+        dropBannerEl.style.borderColor = minColor;
+      } else {
+        dropBannerEl.textContent = `◆ ${getSlotMeta(targetSlot).name} süslemesini ${getMineral(p.mineral).name} rengine boya`;
+        dropBannerEl.style.borderColor = minColor;
+      }
+      dropBannerEl.classList.remove('hidden');
+    } else if (hit.insideViewport) {
+      scene.setHighlightSlot(null);
+      dropBannerEl.textContent =
+        p.type === 'trim'
+          ? `Zırhın istediğin parçasına (Miğfer / Göğüslük / Pantolon / Bot) bırak`
+          : `Rengini değiştirmek istediğin zırh parçasının üstüne bırak`;
+      dropBannerEl.style.borderColor = minColor;
+      dropBannerEl.classList.remove('hidden');
+    } else {
+      scene.setHighlightSlot(null);
+      dropBannerEl.classList.add('hidden');
+    }
+  }
+}
+
+window.addEventListener('pointermove', (e) => {
+  if (!drag.active) return;
+
+  if (!drag.started) {
+    const dist = Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY);
+    if (dist < 6) return;
+    drag.started = true;
+    scene.controls.enabled = false;
+
+    dragGhostImg.src = drag.payload.icon;
+    dragGhostLabel.textContent = drag.payload.label;
+    if (drag.payload.subIcon) {
+      dragGhostSub.src = drag.payload.subIcon;
+      dragGhostSub.classList.remove('hidden');
+    } else {
+      dragGhostSub.classList.add('hidden');
+    }
+    dragGhostEl.classList.remove('hidden');
+  }
+
+  updateDragVisuals(e.clientX, e.clientY);
+});
+
+window.addEventListener('pointerup', (e) => {
+  if (!drag.active) return;
+  const wasDragging = drag.started;
+  const p = drag.payload;
+  const targetSlot = drag.hoveredHudSlot || drag.hoveredSlot;
+
+  // Cleanup visuals
+  drag.active = false;
+  drag.started = false;
+  drag.payload = null;
+  scene.controls.enabled = true;
+  scene.setHighlightSlot(null);
+  dragGhostEl.classList.add('hidden');
+  dropBannerEl.classList.add('hidden');
+  document.querySelectorAll('.hud-slot.drop-hover').forEach((el) => el.classList.remove('drop-hover'));
+
+  if (!wasDragging) {
+    // User clicked without dragging: smart quick-action!
+    if (p.type === 'armor') {
+      equipArmorPiece(p.slot, p.material, { dye: p.dye });
+    } else if (p.type === 'mineral') {
+      state.activeMineral = p.mineral;
+      soundEngine.playMineralSelect(p.mineral);
+      renderMinerals();
+      renderTrims();
+    } else if (p.type === 'trim') {
+      state.activeTrimPattern = p.pattern;
+      soundEngine.playTrimSelect(p.pattern);
+      renderTrims();
+      // If user clicks a trim and armor is equipped, hint or apply if in 'all' mode
+      const anyEquipped = ARMOR_SLOTS.some((s) => !!state.equipped[s.id]);
+      if (anyEquipped && state.trimDropMode === 'all') {
+        applyTrimToAllEquipped(p.pattern, state.activeMineral);
+      } else {
+        showToast(
+          `"${getPattern(p.pattern).name}" seçildi — zırhın üstüne sürükleyip bırak!`,
+          getMineral(state.activeMineral).uiColor
+        );
+      }
+    }
+    return;
+  }
+
+  // Handle Drop!
+  const hit = scene.raycastArmorSlot(e.clientX, e.clientY);
+  if (p.type === 'armor') {
+    if (hit.insideViewport || targetSlot === p.slot) {
+      equipArmorPiece(p.slot, p.material, { dye: p.dye });
+    }
+  } else if (p.type === 'trim') {
+    state.activeTrimPattern = p.pattern;
+    renderTrims();
+    if (state.trimDropMode === 'all' && (hit.insideViewport || targetSlot)) {
+      applyTrimToAllEquipped(p.pattern, p.mineral);
+    } else if (targetSlot) {
+      applyTrimToSlot(targetSlot, p.pattern, p.mineral);
+    } else if (hit.insideViewport) {
+      // Dropped on viewport near stand: if only 1 piece equipped, apply there, else tell user
+      const eq = ARMOR_SLOTS.map((s) => s.id).filter((id) => !!state.equipped[id]);
+      if (eq.length === 1) {
+        applyTrimToSlot(eq[0], p.pattern, p.mineral);
+      } else if (eq.length > 1) {
+        applyTrimToAllEquipped(p.pattern, p.mineral);
+      } else {
+        showToast('Önce zırh standına bir zırh yerleştir!', '#f5b942');
+      }
+    }
+  } else if (p.type === 'mineral') {
+    state.activeMineral = p.mineral;
+    renderMinerals();
+    renderTrims();
+    if (targetSlot) {
+      recolorTrimOnSlot(targetSlot, p.mineral);
+    } else if (hit.insideViewport) {
+      // Recolor all trimmed pieces on stand
+      const trimmed = ARMOR_SLOTS.map((s) => s.id).filter((id) => !!state.equipped[id]?.trim);
+      if (trimmed.length > 0) {
+        trimmed.forEach((slot) => applyTrimToSlot(slot, state.equipped[slot].trim.pattern, p.mineral, true));
+        soundEngine.playTrimApply();
+        showToast(`Tüm süslemeler ${getMineral(p.mineral).name} rengine çevrildi!`, getMineral(p.mineral).uiColor);
+      }
+    }
+  }
+});
+
+// =========================================================
+// MINECRAFT 1.21.5+ (2026) & 1.21-1.21.4 COMMAND + SURVIVAL COST
+// =========================================================
+function buildItemNbt(slot, piece, isModern) {
+  if (!piece) return '{}';
+  const slotToMcItem = (s, mat) => {
+    if (mat === 'turtle') return 'minecraft:turtle_helmet';
+    const prefix = mat === 'gold' ? 'golden' : mat;
+    return `minecraft:${prefix}_${s}`;
+  };
+  const comps = [];
+  if (piece.trim) {
+    comps.push(
+      `"minecraft:trim":{pattern:"minecraft:${piece.trim.pattern}",material:"minecraft:${piece.trim.material}"}`
+    );
+  }
+  if (piece.material === 'leather' && piece.dye) {
+    const dec = parseInt(piece.dye.replace('#', ''), 16);
+    comps.push(
+      isModern ? `"minecraft:dyed_color":${dec}` : `"minecraft:dyed_color":{rgb:${dec}}`
+    );
+  }
+  if (state.glint) {
+    comps.push(`"minecraft:enchantment_glint_override":true`);
+  }
+  const compStr = comps.length > 0 ? `,components:{${comps.join(',')}}` : '';
+  return `{id:"${slotToMcItem(slot, piece.material)}",count:1${compStr}}`;
+}
+
+function generateMinecraftCommand() {
+  const isModern = state.cmdVersion === '1.21.5+';
+  const nbtParts = ['ShowArms:1b'];
+
+  const weaponNbt =
+    state.mainhandWeapon !== 'none' ? `{id:"minecraft:${state.mainhandWeapon}",count:1}` : null;
+  const shieldNbt =
+    state.offhandShield !== 'none' ? `{id:"minecraft:shield",count:1}` : null;
+  const elytraNbt =
+    state.elytraEnabled && !state.equipped.chestplate
+      ? `{id:"minecraft:elytra",count:1}`
+      : null;
+
+  if (isModern) {
+    // Minecraft 1.21.5+ / 1.21.9 Copper Age `equipment:{...}` format
+    const eqEntries = [];
+    if (state.equipped.boots) eqEntries.push(`feet:${buildItemNbt('boots', state.equipped.boots, true)}`);
+    if (state.equipped.leggings) eqEntries.push(`legs:${buildItemNbt('leggings', state.equipped.leggings, true)}`);
+    if (state.equipped.chestplate) {
+      eqEntries.push(`chest:${buildItemNbt('chestplate', state.equipped.chestplate, true)}`);
+    } else if (elytraNbt) {
+      eqEntries.push(`chest:${elytraNbt}`);
+    }
+    if (state.equipped.helmet) eqEntries.push(`head:${buildItemNbt('helmet', state.equipped.helmet, true)}`);
+    if (weaponNbt) eqEntries.push(`mainhand:${weaponNbt}`);
+    if (shieldNbt) eqEntries.push(`offhand:${shieldNbt}`);
+    if (eqEntries.length > 0) nbtParts.push(`equipment:{${eqEntries.join(',')}}`);
+  } else {
+    // Classic 1.21 - 1.21.4 `ArmorItems` + `HandItems` format
+    const order = ['boots', 'leggings', 'chestplate', 'helmet'];
+    const items = order.map((slot) => {
+      if (slot === 'chestplate' && !state.equipped.chestplate && elytraNbt) return elytraNbt;
+      return buildItemNbt(slot, state.equipped[slot], false);
+    });
+    nbtParts.push(`ArmorItems:[${items.join(',')}]`);
+    if (weaponNbt || shieldNbt) {
+      nbtParts.push(`HandItems:[${weaponNbt || '{}'},${shieldNbt || '{}'}]`);
+    }
+  }
+
+  if (state.pose && state.pose !== 'classic' && POSES[state.pose]) {
+    const p = POSES[state.pose];
+    const deg = (arr) =>
+      `[${arr.map((r) => `${Math.round((r * 180) / Math.PI)}f`).join(',')}]`;
+    nbtParts.push(
+      `Pose:{Head:${deg(p.head)},Body:${deg(p.body)},LeftArm:${deg(p.leftArm)},RightArm:${deg(p.rightArm)},LeftLeg:${deg(p.leftLeg)},RightLeg:${deg(p.rightLeg)}}`
+    );
+  }
+
+  return `/summon minecraft:armor_stand ~ ~ ~ {${nbtParts.join(',')}}`;
+}
+
+function renderSurvivalCost() {
+  const costListEl = document.getElementById('survival-cost-list');
+  if (!costListEl) return;
+
+  const slotIngotCost = { helmet: 5, chestplate: 8, leggings: 7, boots: 4 };
+  const baseCounts = {};
+  const trimMineralCounts = {};
+  const trimPatternCounts = {};
+  let netheritePieces = 0;
+  let totalPieces = 0;
+
+  ARMOR_SLOTS.forEach(({ id }) => {
+    const piece = state.equipped[id];
+    if (!piece) return;
+    totalPieces++;
+    const qty = slotIngotCost[id];
+
+    if (piece.material === 'netherite') {
+      baseCounts['Elmas (Taban)'] = (baseCounts['Elmas (Taban)'] || 0) + qty;
+      netheritePieces++;
+    } else if (piece.material === 'chainmail') {
+      baseCounts['Zincir Parça (Ticaret/Drop)'] = (baseCounts['Zincir Parça (Ticaret/Drop)'] || 0) + 1;
+    } else if (piece.material === 'turtle') {
+      baseCounts['Kaplumbağa Pulu'] = (baseCounts['Kaplumbağa Pulu'] || 0) + 5;
+    } else {
+      const labelMap = {
+        leather: 'Deri',
+        copper: 'Bakır Külçesi',
+        iron: 'Demir Külçesi',
+        gold: 'Altın Külçesi',
+        diamond: 'Elmas',
+      };
+      const lbl = labelMap[piece.material] || piece.material;
+      baseCounts[lbl] = (baseCounts[lbl] || 0) + qty;
+    }
+
+    if (piece.trim) {
+      const minName = getMineral(piece.trim.material).name;
+      trimMineralCounts[minName] = (trimMineralCounts[minName] || 0) + 1;
+      const patName = getPattern(piece.trim.pattern).name;
+      trimPatternCounts[patName] = (trimPatternCounts[patName] || 0) + 1;
+    }
+  });
+
+  if (totalPieces === 0 && state.mainhandWeapon === 'none' && state.offhandShield === 'none' && state.backAccessory === 'none' && !state.elytraEnabled) {
+    costListEl.innerHTML = '<span class="cost-chip">Henüz zırh veya aksesuar kuşanılmadı.</span>';
+    return;
+  }
+
+  const chips = [];
+  Object.entries(baseCounts).forEach(([k, v]) => {
+    chips.push(`<span class="cost-chip">${v}× ${k}</span>`);
+  });
+
+  if (netheritePieces > 0) {
+    chips.push(`<span class="cost-chip gold">${netheritePieces}× Netherit Külçesi</span>`);
+    const nethDupes = Math.max(0, netheritePieces - 1) * 7;
+    chips.push(
+      `<span class="cost-chip gold">1× Netherit Şablonu${nethDupes > 0 ? ` (+${nethDupes} Elmas çoğaltma)` : ''}</span>`
+    );
+  }
+
+  Object.entries(trimMineralCounts).forEach(([k, v]) => {
+    chips.push(`<span class="cost-chip highlight">${v}× ${k} (Süsleme)</span>`);
+  });
+
+  let dupeDiamonds = 0;
+  Object.entries(trimPatternCounts).forEach(([k, v]) => {
+    if (v > 1) dupeDiamonds += (v - 1) * 7;
+    chips.push(`<span class="cost-chip highlight">1× ${k} Şablonu${v > 1 ? ` (×${v})` : ''}</span>`);
+  });
+
+  if (dupeDiamonds > 0) {
+    chips.push(`<span class="cost-chip gold">💎 +${dupeDiamonds} Elmas (Şablon Çoğaltma)</span>`);
+  }
+
+  if (state.elytraEnabled) {
+    chips.push('<span class="cost-chip">1× Elitra (End Gemisi)</span>');
+  }
+  if (state.mainhandWeapon !== 'none') {
+    const w = MAINHAND_WEAPONS.find((m) => m.id === state.mainhandWeapon);
+    if (w) chips.push(`<span class="cost-chip">1× ${w.name}</span>`);
+  }
+  if (state.offhandShield !== 'none') {
+    chips.push('<span class="cost-chip">1× Kalkan (6 Tahta + 1 Demir)</span>');
+  }
+
+  costListEl.innerHTML = chips.join('');
+}
+
+// =========================================================
+// BIND BUTTONS & MODAL
+// =========================================================
+document.getElementById('btn-autorotate').addEventListener('click', (e) => {
+  state.autoRotate = !state.autoRotate;
+  scene.setAutoRotate(state.autoRotate);
+  e.currentTarget.classList.toggle('active', state.autoRotate);
+  soundEngine.playClick();
+});
+
+document.getElementById('btn-glint').addEventListener('click', () => {
+  setGlint(!state.glint);
+  if (state.glint) soundEngine.playEnchant();
+  else soundEngine.playClick();
+});
+
+document.getElementById('btn-sound').addEventListener('click', (e) => {
+  soundEngine.enabled = !soundEngine.enabled;
+  e.currentTarget.classList.toggle('active', soundEngine.enabled);
+  e.currentTarget.innerHTML = soundEngine.enabled ? '<span>🔊</span>' : '<span>🔇</span>';
+  if (soundEngine.enabled) soundEngine.playClick();
+});
+
+document.getElementById('btn-reset-cam').addEventListener('click', () => {
+  scene.resetCamera();
+  soundEngine.playClick();
+});
+
+document.getElementById('btn-screenshot').addEventListener('click', () => {
+  const dataUrl = scene.captureScreenshot();
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = `minecraft-zirh-tasarimi-${Date.now()}.png`;
+  a.click();
+  soundEngine.playClick();
+  showToast('PNG ekran görüntüsü indirildi!', '#3ee3dc');
+});
+
+document.getElementById('btn-randomize').addEventListener('click', randomizeDesign);
+document.getElementById('btn-clear-all').addEventListener('click', clearAllArmor);
+document.getElementById('btn-apply-trim-all').addEventListener('click', () => {
+  applyTrimToAllEquipped(state.activeTrimPattern, state.activeMineral);
+});
+
+// Trim Drop Mode toggle (Single piece vs Whole set)
+document.querySelectorAll('#trim-drop-mode button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.trimDropMode = btn.dataset.mode;
+    document.querySelectorAll('#trim-drop-mode button').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
+    soundEngine.playClick();
+  });
+});
+
+// Command Modal & Survival Calculator
+const modalEl = document.getElementById('command-modal');
+const cmdOutputEl = document.getElementById('command-output');
+
+function refreshCommandModal() {
+  cmdOutputEl.textContent = generateMinecraftCommand();
+  renderSurvivalCost();
+}
+
+document.getElementById('btn-command').addEventListener('click', () => {
+  refreshCommandModal();
+  modalEl.classList.remove('hidden');
+  soundEngine.playClick();
+});
+document.querySelectorAll('#cmd-version-toggle button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    state.cmdVersion = btn.dataset.ver;
+    document.querySelectorAll('#cmd-version-toggle button').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
+    refreshCommandModal();
+    soundEngine.playClick();
+  });
+});
+
+// =========================================================
+// ACCESSORIES (ELYTRA, CAPES, WEAPONS, SHIELDS), UNDO & SEARCH
+// =========================================================
+const accessoryPanelEl = document.getElementById('accessory-panel');
+const btnAccessories = document.getElementById('btn-accessories');
+const selBackAcc = document.getElementById('sel-back-acc');
+const btnElytraToggle = document.getElementById('btn-elytra-toggle');
+const selMainhand = document.getElementById('sel-mainhand');
+const selOffhand = document.getElementById('sel-offhand');
+
+function populateAccessorySelects() {
+  selBackAcc.innerHTML = BACK_ACCESSORIES.map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
+  selMainhand.innerHTML = MAINHAND_WEAPONS.map((w) => `<option value="${w.id}">${w.name}</option>`).join('');
+  selOffhand.innerHTML = OFFHAND_SHIELDS.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
+}
+
+function setAccessories(capeId, weaponId, shieldId, elytraEnabled = state.elytraEnabled) {
+  state.backAccessory = capeId;
+  state.elytraEnabled = !!elytraEnabled;
+  state.mainhandWeapon = weaponId;
+  state.offhandShield = shieldId;
+  selBackAcc.value = capeId;
+  selMainhand.value = weaponId;
+  selOffhand.value = shieldId;
+  btnElytraToggle.classList.toggle('active', state.elytraEnabled);
+  btnElytraToggle.textContent = state.elytraEnabled
+    ? (capeId !== 'none' ? 'Açık (Pelerinli)' : 'Açık (Klasik)')
+    : 'Kapalı';
+  scene.setBackAccessory(capeId, state.elytraEnabled);
+  scene.setMainhandWeapon(weaponId);
+  scene.setOffhandShield(shieldId);
+  const anyAcc = capeId !== 'none' || state.elytraEnabled || weaponId !== 'none' || shieldId !== 'none';
+  btnAccessories.classList.toggle('active', anyAcc);
+}
+
+btnAccessories.addEventListener('click', () => {
+  const willOpen = accessoryPanelEl.classList.contains('hidden');
+  accessoryPanelEl.classList.toggle('hidden');
+  if (willOpen && state.modelMode === 'player') {
+    skinPanelBodyEl.classList.add('collapsed');
+    document.getElementById('btn-toggle-skin-body').textContent = '▸';
+  }
+  soundEngine.playClick();
+});
+document.getElementById('btn-close-acc').addEventListener('click', () => {
+  accessoryPanelEl.classList.add('hidden');
+  soundEngine.playClick();
+});
+
+selBackAcc.addEventListener('change', (e) => {
+  pushUndoSnapshot();
+  setAccessories(e.target.value, state.mainhandWeapon, state.offhandShield, state.elytraEnabled);
+  soundEngine.playEquip('leather');
+});
+btnElytraToggle.addEventListener('click', () => {
+  pushUndoSnapshot();
+  setAccessories(state.backAccessory, state.mainhandWeapon, state.offhandShield, !state.elytraEnabled);
+  soundEngine.playEquip('leather');
+});
+selMainhand.addEventListener('change', (e) => {
+  pushUndoSnapshot();
+  setAccessories(state.backAccessory, e.target.value, state.offhandShield, state.elytraEnabled);
+  const w = e.target.value;
+  if (w.startsWith('copper')) soundEngine.playEquip('copper');
+  else if (w.startsWith('diamond')) soundEngine.playEquip('diamond');
+  else if (w.startsWith('golden')) soundEngine.playEquip('gold');
+  else if (w.startsWith('netherite')) soundEngine.playEquip('netherite');
+  else soundEngine.playEquip('iron');
+});
+selOffhand.addEventListener('change', (e) => {
+  pushUndoSnapshot();
+  setAccessories(state.backAccessory, state.mainhandWeapon, e.target.value, state.elytraEnabled);
+  soundEngine.playEquip('iron');
+});
+
+// Undo / Redo button + Ctrl+Z / Ctrl+Y shortcuts
+document.getElementById('btn-undo').addEventListener('click', performUndo);
+window.addEventListener('keydown', (e) => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) performRedo();
+    else performUndo();
+  } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+    e.preventDefault();
+    performRedo();
+  }
+});
+
+// Live Trim Search Filter
+document.getElementById('trim-search-input').addEventListener('input', (e) => {
+  state.trimSearchQuery = e.target.value;
+  renderTrims();
+});
+document.getElementById('btn-close-modal').addEventListener('click', () => {
+  modalEl.classList.add('hidden');
+});
+modalEl.addEventListener('click', (e) => {
+  if (e.target === modalEl) modalEl.classList.add('hidden');
+});
+document.getElementById('btn-copy-command').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(cmdOutputEl.textContent);
+    showToast('Komut panoya kopyalandı!', '#3ee3dc');
+    soundEngine.playClick();
+  } catch {
+    showToast('Kopyalamak için metni seçip Ctrl+C yapabilirsin.', '#f5b942');
+  }
+});
+
+// =========================================================
+// MODEL MODE SWITCHER (ARMOR STAND vs PLAYER SKIN)
+// =========================================================
+const skinPanelEl = document.getElementById('skin-panel');
+const skinPanelBodyEl = document.getElementById('skin-panel-body');
+const skinUsernameInput = document.getElementById('skin-username-input');
+const btnFetchSkin = document.getElementById('btn-fetch-skin');
+const skinFileInput = document.getElementById('skin-file-input');
+const btnSkinSteve = document.getElementById('btn-skin-steve');
+const btnSkinAlex = document.getElementById('btn-skin-alex');
+const btnSkinSlim = document.getElementById('btn-skin-slim');
+const btnSkinOverlay = document.getElementById('btn-skin-overlay');
+
+function syncSkinChips() {
+  btnSkinSteve.classList.toggle('active', state.skinPreset === 'steve');
+  btnSkinAlex.classList.toggle('active', state.skinPreset === 'alex');
+  btnSkinSlim.classList.toggle('active', state.skinSlim);
+  btnSkinSlim.textContent = state.skinSlim ? 'Kol: 3px' : 'Kol: 4px';
+  btnSkinOverlay.classList.toggle('active', state.skinOverlay);
+}
+
+function setModelMode(mode) {
+  state.modelMode = mode;
+  scene.setModelMode(mode);
+  document.querySelectorAll('#model-mode-switcher button').forEach((btn) => {
+    btn.classList.toggle('active', btn.dataset.model === mode);
+  });
+  skinPanelEl.classList.toggle('hidden', mode !== 'player');
+  soundEngine.playClick();
+}
+
+document.querySelectorAll('#model-mode-switcher button').forEach((btn) => {
+  btn.addEventListener('click', () => setModelMode(btn.dataset.model));
+});
+
+document.getElementById('btn-toggle-skin-body').addEventListener('click', (e) => {
+  const collapsed = skinPanelBodyEl.classList.toggle('collapsed');
+  e.currentTarget.textContent = collapsed ? '▸' : '▾';
+});
+
+btnSkinSteve.addEventListener('click', () => {
+  state.skinPreset = 'steve';
+  state.skinSlim = false;
+  scene.setPlayerSkin(createDefaultSkinCanvas('steve'), { slim: false });
+  syncSkinChips();
+  soundEngine.playClick();
+  showToast('Steve skini yüklendi!', '#3ee3dc');
+});
+
+btnSkinAlex.addEventListener('click', () => {
+  state.skinPreset = 'alex';
+  state.skinSlim = true;
+  scene.setPlayerSkin(createDefaultSkinCanvas('alex'), { slim: true });
+  syncSkinChips();
+  soundEngine.playClick();
+  showToast('Alex (İnce Kol) skini yüklendi!', '#3ee3dc');
+});
+
+btnSkinSlim.addEventListener('click', () => {
+  state.skinSlim = !state.skinSlim;
+  scene.setPlayerSkin(null, { slim: state.skinSlim });
+  syncSkinChips();
+  soundEngine.playClick();
+});
+
+btnSkinOverlay.addEventListener('click', () => {
+  state.skinOverlay = !state.skinOverlay;
+  scene.setSkinOverlayVisible(state.skinOverlay);
+  syncSkinChips();
+  soundEngine.playClick();
+});
+
+async function handleUsernameFetch() {
+  const name = skinUsernameInput.value.trim();
+  if (!name) {
+    showToast('Önce bir Minecraft kullanıcı adı yaz!', '#f5b942');
+    return;
+  }
+  btnFetchSkin.disabled = true;
+  btnFetchSkin.textContent = '...';
+  try {
+    const img = await fetchSkinByUsername(name);
+    const slim = detectSlimSkin(img);
+    state.skinPreset = 'custom';
+    state.skinSlim = slim;
+    scene.setPlayerSkin(img, { slim, showOverlay: state.skinOverlay });
+    if (state.modelMode !== 'player') setModelMode('player');
+    syncSkinChips();
+    soundEngine.playTrimApply();
+    showToast(`"${name}" skini yüklendi!`, '#3ee3dc');
+  } catch (err) {
+    showToast(err.message || 'Skin alınamadı — PNG yükleyebilirsin.', '#e84a5f');
+  } finally {
+    btnFetchSkin.disabled = false;
+    btnFetchSkin.textContent = 'Getir';
+  }
+}
+
+btnFetchSkin.addEventListener('click', handleUsernameFetch);
+skinUsernameInput.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handleUsernameFetch();
+});
+
+skinFileInput.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const img = await loadSkinFromFile(file);
+    const slim = detectSlimSkin(img);
+    state.skinPreset = 'custom';
+    state.skinSlim = slim;
+    scene.setPlayerSkin(img, { slim, showOverlay: state.skinOverlay });
+    if (state.modelMode !== 'player') setModelMode('player');
+    syncSkinChips();
+    soundEngine.playTrimApply();
+    showToast(`"${file.name}" skini yüklendi!`, '#3ee3dc');
+  } catch (err) {
+    showToast(err.message || 'PNG dosyası okunamadı.', '#e84a5f');
+  } finally {
+    skinFileInput.value = '';
+  }
+});
+
+// =========================================================
+// MOBILE TAB SWITCHER (<= 900px)
+// =========================================================
+document.querySelectorAll('#mobile-tab-bar .mobile-tab-btn').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const tab = btn.dataset.mobileTab;
+    appShell.dataset.mobileTab = tab;
+    document.querySelectorAll('#mobile-tab-bar .mobile-tab-btn').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
+    soundEngine.playClick();
+  });
+});
+
+// =========================================================
+// FIRST-VISIT INTERACTIVE TUTORIAL MODAL
+// =========================================================
+const TUTORIAL_STORAGE_KEY = 'mc_armor_studio_tutorial_v1';
+const tutorialModalEl = document.getElementById('tutorial-modal');
+const tutorialSlides = Array.from(document.querySelectorAll('#tutorial-slides .tutorial-slide'));
+const tutorialDots = Array.from(document.querySelectorAll('#tutorial-dots .tut-dot'));
+const btnTutPrev = document.getElementById('btn-tut-prev');
+const btnTutNext = document.getElementById('btn-tut-next');
+const btnTutSkip = document.getElementById('btn-tut-skip');
+let tutorialStep = 0;
+
+function renderTutorialStep(step) {
+  tutorialStep = Math.max(0, Math.min(tutorialSlides.length - 1, step));
+  tutorialSlides.forEach((s, i) => s.classList.toggle('active', i === tutorialStep));
+  tutorialDots.forEach((d, i) => d.classList.toggle('active', i === tutorialStep));
+
+  const isFirst = tutorialStep === 0;
+  const isLast = tutorialStep === tutorialSlides.length - 1;
+  btnTutPrev.classList.toggle('hidden', isFirst);
+  btnTutSkip.classList.toggle('hidden', isLast);
+  btnTutNext.textContent = isLast ? 'Başla! ✦' : 'İleri →';
+}
+
+function openTutorial(startStep = 0) {
+  renderTutorialStep(startStep);
+  tutorialModalEl.classList.remove('hidden');
+}
+
+function closeTutorial() {
+  tutorialModalEl.classList.add('hidden');
+  try {
+    localStorage.setItem(TUTORIAL_STORAGE_KEY, 'seen');
+  } catch {
+    // ignore storage restrictions
+  }
+}
+
+document.getElementById('btn-help').addEventListener('click', () => {
+  soundEngine.playClick();
+  openTutorial(0);
+});
+document.getElementById('btn-close-tutorial').addEventListener('click', () => {
+  soundEngine.playClick();
+  closeTutorial();
+});
+btnTutSkip.addEventListener('click', () => {
+  soundEngine.playClick();
+  closeTutorial();
+});
+btnTutPrev.addEventListener('click', () => {
+  soundEngine.playClick();
+  renderTutorialStep(tutorialStep - 1);
+});
+btnTutNext.addEventListener('click', () => {
+  soundEngine.playClick();
+  if (tutorialStep >= tutorialSlides.length - 1) {
+    closeTutorial();
+  } else {
+    renderTutorialStep(tutorialStep + 1);
+  }
+});
+tutorialDots.forEach((dot) => {
+  dot.addEventListener('click', () => {
+    soundEngine.playClick();
+    renderTutorialStep(Number(dot.dataset.goto) || 0);
+  });
+});
+tutorialModalEl.addEventListener('click', (e) => {
+  if (e.target === tutorialModalEl) closeTutorial();
+});
+window.addEventListener('keydown', (e) => {
+  if (tutorialModalEl.classList.contains('hidden')) return;
+  if (e.key === 'Escape') closeTutorial();
+  else if (e.key === 'ArrowRight') renderTutorialStep(tutorialStep + 1);
+  else if (e.key === 'ArrowLeft') renderTutorialStep(tutorialStep - 1);
+});
+
+// =========================================================
+// SAVED SLOTS (8 LOCALSTORAGE SLOTS) & DESIGN CODE MODAL
+// =========================================================
+const SAVED_SLOTS_KEY = 'mc_armor_saved_slots_v1';
+const MAX_SAVE_SLOTS = 8;
+const savedSlotsWrapEl = document.getElementById('saved-slots-wrap');
+const savedSlotsGridEl = document.getElementById('saved-slots-grid');
+const saveSlotNameInput = document.getElementById('save-slot-name');
+const tabSavedBtn = document.getElementById('tab-saved-btn');
+
+function loadSavedSlots() {
+  try {
+    const raw = localStorage.getItem(SAVED_SLOTS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const arr = Array.from({ length: MAX_SAVE_SLOTS }, (_, i) => parsed[i] || null);
+    return arr;
+  } catch {
+    return Array(MAX_SAVE_SLOTS).fill(null);
+  }
+}
+
+function persistSavedSlots(slots) {
+  try {
+    localStorage.setItem(SAVED_SLOTS_KEY, JSON.stringify(slots));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function summarizeCurrentDesign() {
+  const eq = ARMOR_SLOTS.map((s) => state.equipped[s.id]).filter(Boolean);
+  if (eq.length === 0) return 'Boş Stand';
+  const matName = ARMOR_MATERIALS[eq[0].material]?.name || 'Zırh';
+  const trimPiece = eq.find((p) => p.trim);
+  if (trimPiece) {
+    return `${matName} • ${getPattern(trimPiece.trim.pattern).name}`;
+  }
+  return `${matName} (${eq.length} Parça)`;
+}
+
+function applyDecodedDesign(decoded, label = 'Tasarım') {
+  let firstDye = null;
+  ARMOR_SLOTS.forEach(({ id }) => {
+    const piece = decoded.equipped[id] || null;
+    if (piece?.material === 'leather' && piece.dye && !firstDye) {
+      firstDye = piece.dye;
+    }
+    state.equipped[id] = piece ? { ...piece, trim: piece.trim ? { ...piece.trim } : null } : null;
+    scene.setArmorSlot(id, state.equipped[id], true);
+    if (piece) {
+      scene.spawnSlotBurst(id, piece.trim ? getMineral(piece.trim.material).uiColor : '#8cfcf2');
+    }
+  });
+
+  if (firstDye) {
+    state.activeDye = firstDye;
+    const foundDye = LEATHER_DYES.find((d) => d.hex.toLowerCase() === firstDye.toLowerCase());
+    activeDyeNameEl.textContent = foundDye ? foundDye.name : 'Özel';
+    renderLeatherDyes();
+  }
+
+  if (decoded.environment) setEnvironment(decoded.environment);
+  if (decoded.pose) {
+    state.pose = decoded.pose;
+    poseSelectEl.value = decoded.pose;
+    scene.setPose(decoded.pose);
+  }
+  setGlint(!!decoded.glint);
+  soundEngine.playTrimApply();
+  showToast(`"${label}" yüklendi!`, '#3ee3dc');
+  refreshUI();
+}
+
+function renderSavedSlots() {
+  const slots = loadSavedSlots();
+  const usedCount = slots.filter(Boolean).length;
+  if (tabSavedBtn) tabSavedBtn.textContent = `💾 Benim (${usedCount}/${MAX_SAVE_SLOTS})`;
+
+  savedSlotsGridEl.innerHTML = '';
+  slots.forEach((slotData, idx) => {
+    const card = document.createElement('div');
+    card.className = 'saved-slot-card' + (slotData ? ' filled' : '');
+
+    if (slotData) {
+      card.innerHTML = `
+        <span class="preset-title">${slotData.name}</span>
+        <span class="preset-sub">${slotData.summary}</span>
+      `;
+      card.addEventListener('click', () => {
+        try {
+          const decoded = decodeDesign(slotData.code);
+          applyDecodedDesign(decoded, slotData.name);
+        } catch {
+          showToast('Kayıtlı slot okunamadı.', '#e84a5f');
+        }
+      });
+
+      const actions = document.createElement('div');
+      actions.className = 'saved-slot-actions';
+
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'slot-mini-btn';
+      copyBtn.textContent = '📋';
+      copyBtn.title = 'Tasarım kodunu kopyala';
+      copyBtn.addEventListener('click', async (ev) => {
+        ev.stopPropagation();
+        try {
+          await navigator.clipboard.writeText(slotData.code);
+          showToast(`"${slotData.name}" kodu kopyalandı!`, '#3ee3dc');
+        } catch {
+          showToast(slotData.code, '#3ee3dc');
+        }
+        soundEngine.playClick();
+      });
+
+      const delBtn = document.createElement('button');
+      delBtn.className = 'slot-mini-btn del';
+      delBtn.textContent = '×';
+      delBtn.title = 'Slotu sil';
+      delBtn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        const next = loadSavedSlots();
+        next[idx] = null;
+        persistSavedSlots(next);
+        soundEngine.playUnequip();
+        renderSavedSlots();
+      });
+
+      actions.appendChild(copyBtn);
+      actions.appendChild(delBtn);
+      card.appendChild(actions);
+    } else {
+      card.innerHTML = `
+        <span class="preset-title">+ Boş Slot #${idx + 1}</span>
+        <span class="preset-sub">Mevcut tasarımı kaydet</span>
+      `;
+      card.addEventListener('click', () => {
+        const hasAnyArmor = ARMOR_SLOTS.some((s) => !!state.equipped[s.id]);
+        if (!hasAnyArmor) {
+          showToast('Kaydetmek için önce en az bir zırh kuşan!', '#f5b942');
+          return;
+        }
+        const customName = saveSlotNameInput.value.trim();
+        const name = customName || `Setim #${idx + 1}`;
+        const code = encodeDesign(state);
+        const next = loadSavedSlots();
+        next[idx] = { name, summary: summarizeCurrentDesign(), code };
+        persistSavedSlots(next);
+        saveSlotNameInput.value = '';
+        soundEngine.playTrimApply();
+        showToast(`"${name}" Slot #${idx + 1}'e kaydedildi!`, '#3ee3dc');
+        renderSavedSlots();
+      });
+    }
+
+    savedSlotsGridEl.appendChild(card);
+  });
+}
+
+// Toggle between Hazır (16) and Benim (0/8)
+document.querySelectorAll('#presets-tab-toggle button').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const mode = btn.dataset.ptab;
+    document.querySelectorAll('#presets-tab-toggle button').forEach((b) => {
+      b.classList.toggle('active', b === btn);
+    });
+    presetsGridEl.classList.toggle('hidden', mode !== 'presets');
+    savedSlotsWrapEl.classList.toggle('hidden', mode !== 'saved');
+    soundEngine.playClick();
+  });
+});
+
+// Design Code Share & Load Modal
+const codeModalEl = document.getElementById('code-modal');
+const designCodeOutputEl = document.getElementById('design-code-output');
+const designCodeInputEl = document.getElementById('design-code-input');
+
+function openCodeModal() {
+  designCodeOutputEl.textContent = encodeDesign(state);
+  designCodeInputEl.value = '';
+  codeModalEl.classList.remove('hidden');
+  soundEngine.playClick();
+}
+
+document.getElementById('btn-share-code').addEventListener('click', openCodeModal);
+document.getElementById('btn-open-code-mini').addEventListener('click', openCodeModal);
+document.getElementById('btn-close-code-modal').addEventListener('click', () => {
+  codeModalEl.classList.add('hidden');
+});
+codeModalEl.addEventListener('click', (e) => {
+  if (e.target === codeModalEl) codeModalEl.classList.add('hidden');
+});
+
+document.getElementById('btn-copy-design-code').addEventListener('click', async () => {
+  const code = designCodeOutputEl.textContent;
+  try {
+    await navigator.clipboard.writeText(code);
+    showToast('Tasarım kodu panoya kopyalandı!', '#3ee3dc');
+    soundEngine.playClick();
+  } catch {
+    showToast('Kodu seçip Ctrl+C ile kopyalayabilirsin.', '#f5b942');
+  }
+});
+
+document.getElementById('btn-copy-share-link').addEventListener('click', async () => {
+  const code = designCodeOutputEl.textContent;
+  const shareUrl = `${window.location.origin}${window.location.pathname}?kod=${encodeURIComponent(code)}`;
+  try {
+    await navigator.clipboard.writeText(shareUrl);
+    showToast('Paylaşım linki kopyalandı!', '#b366eb');
+    soundEngine.playClick();
+  } catch {
+    showToast('Link kopyalanamadı.', '#f5b942');
+  }
+});
+
+function handleImportDesignCode() {
+  const raw = designCodeInputEl.value.trim();
+  try {
+    const decoded = decodeDesign(raw);
+    applyDecodedDesign(decoded, 'Kod Tasarımı');
+    codeModalEl.classList.add('hidden');
+  } catch (err) {
+    showToast(err.message || 'Geçersiz tasarım kodu!', '#e84a5f');
+  }
+}
+
+document.getElementById('btn-load-design-code').addEventListener('click', handleImportDesignCode);
+designCodeInputEl.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') handleImportDesignCode();
+});
+
+// =========================================================
+// FEEDBACK & CONTACT MODAL
+// =========================================================
+const feedbackModalEl = document.getElementById('feedback-modal');
+document.getElementById('contact-discord-val').textContent = CONTACT_INFO.discord;
+document.getElementById('contact-email-val').textContent = CONTACT_INFO.email;
+document.getElementById('btn-mailto-email').href = `mailto:${CONTACT_INFO.email}?subject=Minecraft%20Zirh%20Atolyesi%20Geri%20Bildirim`;
+
+document.getElementById('btn-feedback').addEventListener('click', () => {
+  feedbackModalEl.classList.remove('hidden');
+  soundEngine.playClick();
+});
+document.getElementById('btn-close-feedback').addEventListener('click', () => {
+  feedbackModalEl.classList.add('hidden');
+  soundEngine.playClick();
+});
+feedbackModalEl.addEventListener('click', (e) => {
+  if (e.target === feedbackModalEl) feedbackModalEl.classList.add('hidden');
+});
+document.getElementById('btn-copy-discord').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(CONTACT_INFO.discord);
+    showToast('Discord adı kopyalandı!', '#b366eb');
+  } catch {
+    showToast(CONTACT_INFO.discord, '#b366eb');
+  }
+  soundEngine.playClick();
+});
+document.getElementById('btn-copy-email').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(CONTACT_INFO.email);
+    showToast('E-posta adresi kopyalandı!', '#3ee3dc');
+  } catch {
+    showToast(CONTACT_INFO.email, '#3ee3dc');
+  }
+  soundEngine.playClick();
+});
+
+// =========================================================
+// INITIALIZE STUDIO
+// =========================================================
+populateAccessorySelects();
+syncSkinChips();
+updateUndoButtonState();
+renderTopControls();
+renderLeatherDyes();
+renderMinerals();
+renderTrims();
+renderPresets();
+renderSavedSlots();
+refreshUI();
+
+// Auto-load design if opened via a ?kod=MCZ-... share link!
+const urlKod = new URLSearchParams(window.location.search).get('kod');
+if (urlKod) {
+  try {
+    const decoded = decodeDesign(urlKod);
+    applyDecodedDesign(decoded, 'Paylaşılan Tasarım');
+  } catch {
+    showToast('URL içindeki tasarım kodu geçersiz.', '#e84a5f');
+  }
+}
+
+// Show welcome tutorial automatically on first visit (unless opened via a direct share link)
+try {
+  if (!urlKod && !localStorage.getItem(TUTORIAL_STORAGE_KEY)) {
+    openTutorial(0);
+  }
+} catch {
+  if (!urlKod) openTutorial(0);
+}
+
+// Start with an iconic bare Armor Stand (matching the user's vision) so they can drag their first armor onto it immediately —
+// or should we start bare so the wooden Armor Stand shines front and center? YES!
+// Let's keep it bare on initial load so the exact Minecraft wooden Armor Stand from their uploaded image is immediately visible and ready to dress!
