@@ -1303,7 +1303,7 @@ function applyLanguageUI() {
   document.title =
     state.lang === 'en'
       ? 'TrimForge 3D | Minecraft Armor Stand & Trim Studio'
-      : 'ZırhHane 3D | Minecraft 3D Zırh & Süsleme Stüdyosu';
+      : 'TrimForge 3D | Minecraft 3D Zırh & Süsleme Stüdyosu';
   setTxt('.panel-left .mc-badge', dict.invBadge);
   setTxt('.panel-left h2', dict.invTitle);
   setHtml('.panel-hint', dict.invHint);

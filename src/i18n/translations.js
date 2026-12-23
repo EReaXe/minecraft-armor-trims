@@ -1,6 +1,6 @@
 export const TRANSLATIONS = {
   tr: {
-    brandTitle: 'ZIRHHANE 3D',
+    brandTitle: 'TRIMFORGE 3D',
     invBadge: 'ENVANTER',
     invTitle: 'ZIRH DOLABI',
     invHint: 'Zırhları <strong>sürükleyip ortadaki standa bırak</strong> veya hızlı takmak için tıkla.',
@@ -81,7 +81,7 @@ export const TRANSLATIONS = {
     tutPrev: '← Geri',
     tutNext: 'İleri →',
     tutStart: 'Başla! ✦',
-    splashText: 'ZIRHHANE 3D YÜKLENİYOR...',
+    splashText: 'TRIMFORGE 3D YÜKLENİYOR...',
   },
   en: {
     brandTitle: 'TRIMFORGE 3D',

@@ -186,7 +186,7 @@ export async function generateShowcaseCardPng(scene, state) {
   ctx.font = '15px "Minecraft", monospace';
   ctx.fillStyle = '#8cfcf2';
   ctx.textBaseline = 'top';
-  const brandLine = lang === 'en' ? 'TRIMFORGE 3D' : 'ZIRHHANE 3D';
+  const brandLine = 'TRIMFORGE 3D';
   ctx.fillText(brandLine, innerX + 28, cursorY + 3);
 
   // Total Armor Defense Badge (Top-Right)
