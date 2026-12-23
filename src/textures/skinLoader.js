@@ -254,15 +254,36 @@ export function buildPlayerSkinMaterials(skinSource, slim = false) {
 }
 
 /**
- * Fetches a Minecraft Java player skin by username using CORS-enabled public skin mirrors.
+ * Fetches a Minecraft Java player skin by username.
+ * 1. Primary: PlayerDB API -> official Mojang `textures.minecraft.net` PNG (never returns fake Steve!)
+ * 2. Fallbacks: minotar.net -> mineskin.eu -> mc-heads.net
  */
 export async function fetchSkinByUsername(username) {
   const clean = username.trim().replace(/[^a-zA-Z0-9_]/g, '');
   if (!clean) throw new Error('Geçerli bir Minecraft kullanıcı adı girin.');
 
+  // 1. Try official Mojang texture via PlayerDB (CORS-enabled JSON -> direct textures.minecraft.net PNG)
+  try {
+    const res = await fetch(`https://playerdb.co/api/player/minecraft/${encodeURIComponent(clean)}`);
+    if (res.ok) {
+      const json = await res.json();
+      const texUrl = json?.data?.player?.skin_texture;
+      if (texUrl) {
+        const img = await loadImageCORS(texUrl);
+        if (img.width >= 64 && (img.height === 64 || img.height === 32 || img.width === img.height)) {
+          return img;
+        }
+      }
+    }
+  } catch {
+    // fall through to mirror endpoints
+  }
+
+  // 2. Reliable CORS skin mirrors (minotar & mineskin return real skins instead of fake fallback Steve)
   const urls = [
-    `https://mc-heads.net/skin/${encodeURIComponent(clean)}`,
     `https://minotar.net/skin/${encodeURIComponent(clean)}`,
+    `https://mineskin.eu/skin/${encodeURIComponent(clean)}`,
+    `https://mc-heads.net/skin/${encodeURIComponent(clean)}`,
   ];
 
   let lastErr = null;
