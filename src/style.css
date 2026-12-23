@@ -526,11 +526,11 @@ img {
 
 .full-set-btn {
   font-family: var(--font-pixel);
-  font-size: 8.5px;
-  padding: 2px 6px;
+  font-size: 10px;
+  padding: 3px 7px;
   background: transparent;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: 2px;
   color: var(--text-muted);
   cursor: pointer;
   transition: all 0.15s ease;
@@ -786,9 +786,9 @@ img {
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-ui);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 600;
-  padding: 4px 6px;
+  padding: 5px 8px;
   border-radius: 2px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -809,20 +809,20 @@ img {
 
 .mc-select,
 .icon-btn {
-  height: 27px;
+  height: 31px;
   background: rgba(18, 17, 26, 0.92);
   border: 2px solid #3c3b4d;
   box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.09), inset -1px -1px 0 rgba(0, 0, 0, 0.55);
   border-radius: 2px;
   color: #e6e4f2;
   font-family: var(--font-ui);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
-  padding: 0 7px;
+  padding: 0 9px;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   white-space: nowrap;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.75);
   transition: all 0.15s ease;
@@ -1170,14 +1170,14 @@ img {
 .feedback-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
+  gap: 6px;
+  padding: 8px 12px;
   background: rgba(18, 17, 26, 0.92);
   border: 2px solid #3c3b4d;
   box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.08), inset -1px -1px 0 rgba(0, 0, 0, 0.55);
   border-radius: 2px;
   color: #dcd9ee;
-  font-size: 10.5px;
+  font-size: 11.5px;
   cursor: pointer;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.75);
   transition: all 0.15s ease;
@@ -1219,14 +1219,14 @@ img {
 }
 
 .action-btn {
-  padding: 6px 11px;
+  padding: 8px 14px;
   border-radius: 2px;
   border: 2px solid #3c3b4d;
   box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.09), inset -1px -1px 0 rgba(0, 0, 0, 0.55);
   background: rgba(18, 17, 26, 0.92);
   color: #e6e4f2;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.75);
@@ -2464,14 +2464,14 @@ img {
 .feedback-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
+  gap: 6px;
+  padding: 8px 12px;
   background: rgba(18, 17, 26, 0.92);
   border: 2px solid #3c3b4d;
   box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.08), inset -1px -1px 0 rgba(0, 0, 0, 0.55);
   border-radius: 2px;
   color: #dcd9ee;
-  font-size: 10.5px;
+  font-size: 11.5px;
   cursor: pointer;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.75);
   transition: all 0.15s ease;
@@ -2689,14 +2689,14 @@ img {
 .feedback-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 6px 10px;
+  gap: 6px;
+  padding: 8px 12px;
   background: rgba(18, 17, 26, 0.92);
   border: 2px solid #3c3b4d;
   box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.08), inset -1px -1px 0 rgba(0, 0, 0, 0.55);
   border-radius: 2px;
   color: #dcd9ee;
-  font-size: 10.5px;
+  font-size: 11.5px;
   cursor: pointer;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.75);
   transition: all 0.15s ease;
