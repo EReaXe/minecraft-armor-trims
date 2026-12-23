@@ -19,6 +19,22 @@ function mulberry32(seed) {
   };
 }
 
+const staticLayerCache = new Map();
+
+function drawCachedLayer(ctx, key, drawFn) {
+  let layer = staticLayerCache.get(key);
+  if (!layer) {
+    layer = document.createElement('canvas');
+    layer.width = LOGICAL_W;
+    layer.height = LOGICAL_H;
+    const lCtx = layer.getContext('2d');
+    lCtx.imageSmoothingEnabled = false;
+    drawFn(lCtx);
+    staticLayerCache.set(key, layer);
+  }
+  ctx.drawImage(layer, 0, 0);
+}
+
 function px(ctx, x, y, w, h, color) {
   ctx.fillStyle = color;
   ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
@@ -331,21 +347,24 @@ function renderSnowyPeaks(ctx, time) {
     ctx.fillRect(sx, sy, sz, sz);
   }
 
-  // Snow & Packed Ice Ground Strip
-  for (let y = groundY; y < LOGICAL_H; y += 2) {
-    for (let x = 0; x < LOGICAL_W; x += 2) {
-      const r = rand();
-      const col =
-        y < groundY + 5
-          ? (r > 0.35 ? '#e8f5ff' : '#cfe7fa')
-          : y < groundY + 12
-            ? (r > 0.5 ? '#8fc3e8' : '#74aed9')
-            : r > 0.5
-              ? '#3d5d80'
-              : '#2b4461';
-      px(ctx, x, y, 2, 2, col);
+  // Snow & Packed Ice Ground Strip (cached once — zero per-frame pixel loops!)
+  drawCachedLayer(ctx, 'snow_ground', (gCtx) => {
+    const gRand = mulberry32(77339);
+    for (let y = groundY; y < LOGICAL_H; y += 2) {
+      for (let x = 0; x < LOGICAL_W; x += 2) {
+        const r = gRand();
+        const col =
+          y < groundY + 5
+            ? (r > 0.35 ? '#e8f5ff' : '#cfe7fa')
+            : y < groundY + 12
+              ? (r > 0.5 ? '#8fc3e8' : '#74aed9')
+              : r > 0.5
+                ? '#3d5d80'
+                : '#2b4461';
+        px(gCtx, x, y, 2, 2, col);
+      }
     }
-  }
+  });
 }
 
 // =========================================================
@@ -439,19 +458,22 @@ function renderOcean(ctx, time) {
     px(ctx, c.x + 5, groundY - 8, 2, 2, c.c2);
   });
 
-  // Sandy & Prismarine Ocean Floor
-  for (let y = groundY; y < LOGICAL_H; y += 2) {
-    for (let x = 0; x < LOGICAL_W; x += 2) {
-      const r = rand();
-      const col =
-        y < groundY + 6
-          ? (r > 0.45 ? '#b8a874' : '#9c8d5e')
-          : r > 0.55
-            ? '#526b6e'
-            : '#334d52';
-      px(ctx, x, y, 2, 2, col);
+  // Sandy & Prismarine Ocean Floor (cached once!)
+  drawCachedLayer(ctx, 'ocean_ground', (gCtx) => {
+    const gRand = mulberry32(88429);
+    for (let y = groundY; y < LOGICAL_H; y += 2) {
+      for (let x = 0; x < LOGICAL_W; x += 2) {
+        const r = gRand();
+        const col =
+          y < groundY + 6
+            ? (r > 0.45 ? '#b8a874' : '#9c8d5e')
+            : r > 0.55
+              ? '#526b6e'
+              : '#334d52';
+        px(gCtx, x, y, 2, 2, col);
+      }
     }
-  }
+  });
 }
 
 // =========================================================
@@ -536,26 +558,28 @@ function renderLushCaves(ctx, time) {
     ctx.fillRect(sx, sy, 2, 2);
   }
 
-  // Terraced Moss Ground & Turquoise Clay Pools
+  // Terraced Moss Ground & Turquoise Clay Pools (cached once!)
   const groundY = 152;
-  for (let x = 0; x < LOGICAL_W; x += 2) {
-    const isPool = (x > 96 && x < 146) || (x > 184 && x < 228);
-    if (isPool) {
-      px(ctx, x, groundY + 1, 2, 4, (x / 2) % 3 === 0 ? '#4ecdc4' : '#2d9399');
-      px(ctx, x, groundY + 5, 2, 23, '#576870');
-    } else {
-      px(ctx, x, groundY, 2, 4, (x / 2) % 2 === 0 ? '#4c8f38' : '#3a752c');
-      // Azalea pink blossom dots
-      if (rand() > 0.91) {
-        px(ctx, x - 1, groundY - 3, 4, 3, '#3a752c');
-        px(ctx, x, groundY - 2, 2, 1, '#e868b0');
-      }
-      for (let y = groundY + 4; y < LOGICAL_H; y += 2) {
-        const r = rand();
-        px(ctx, x, y, 2, 2, r > 0.65 ? '#26382b' : r > 0.3 ? '#1c2b22' : '#142019');
+  drawCachedLayer(ctx, 'lush_ground', (gCtx) => {
+    const gRand = mulberry32(42199);
+    for (let x = 0; x < LOGICAL_W; x += 2) {
+      const isPool = (x > 96 && x < 146) || (x > 184 && x < 228);
+      if (isPool) {
+        px(gCtx, x, groundY + 1, 2, 4, (x / 2) % 3 === 0 ? '#4ecdc4' : '#2d9399');
+        px(gCtx, x, groundY + 5, 2, 23, '#576870');
+      } else {
+        px(gCtx, x, groundY, 2, 4, (x / 2) % 2 === 0 ? '#4c8f38' : '#3a752c');
+        if (gRand() > 0.91) {
+          px(gCtx, x - 1, groundY - 3, 4, 3, '#3a752c');
+          px(gCtx, x, groundY - 2, 2, 1, '#e868b0');
+        }
+        for (let y = groundY + 4; y < LOGICAL_H; y += 2) {
+          const r = gRand();
+          px(gCtx, x, y, 2, 2, r > 0.65 ? '#26382b' : r > 0.3 ? '#1c2b22' : '#142019');
+        }
       }
     }
-  }
+  });
 
   // Authentic Minecraft Side-Profile Axolotl (flat salamander head, side-flared gills, long flat tail)
   // + 1 Adult Pink Lucy Axolotl & 1 tiny Baby Axolotl swimming together!
@@ -878,21 +902,24 @@ function renderEnd(ctx, time) {
     px(ctx, cx - 1, cy - 1, 3, 3, '#ffd4ff');
   });
 
-  // End Stone terrain floor
-  for (let y = groundY; y < LOGICAL_H; y += 2) {
-    for (let x = 0; x < LOGICAL_W; x += 2) {
-      const r = rand();
-      const col =
-        y < groundY + 4
-          ? (r > 0.5 ? '#c7c191' : '#b3ad7f')
-          : r > 0.65
-            ? '#8c8660'
-            : r > 0.3
-              ? '#6e694a'
-              : '#4a4632';
-      px(ctx, x, y, 2, 2, col);
+  // End Stone terrain floor (cached once!)
+  drawCachedLayer(ctx, 'end_ground', (gCtx) => {
+    const gRand = mulberry32(314169);
+    for (let y = groundY; y < LOGICAL_H; y += 2) {
+      for (let x = 0; x < LOGICAL_W; x += 2) {
+        const r = gRand();
+        const col =
+          y < groundY + 4
+            ? (r > 0.5 ? '#c7c191' : '#b3ad7f')
+            : r > 0.65
+              ? '#8c8660'
+              : r > 0.3
+                ? '#6e694a'
+                : '#4a4632';
+        px(gCtx, x, y, 2, 2, col);
+      }
     }
-  }
+  });
 }
 
 /**

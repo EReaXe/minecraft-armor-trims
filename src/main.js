@@ -519,7 +519,7 @@ if (biomeCanvasA && biomeCtxA) {
     const tickBiomeBackdrop = (now) => {
       requestAnimationFrame(tickBiomeBackdrop);
       if (document.hidden || drag.active) return;
-      if (now - lastBiomeTick < 50) return;
+      if (now - lastBiomeTick < 85) return; // Smooth ~12 FPS with cached static ground layers (ultra-low CPU!)
       const dtSec = lastBiomeTick ? Math.min((now - lastBiomeTick) / 1000, 0.1) : 0.05;
       lastBiomeTick = now;
       biomeBackdropTime += dtSec;
