@@ -1,4 +1,29 @@
 import * as THREE from 'three';
+import { MC_ASSETS_BASE } from './mcAssetsApi.js';
+
+const vanillaDefaultSkinCache = new Map();
+
+/**
+ * Fetches the official Mojang 2026 vanilla 64x64 Steve or Alex skin texture
+ * from misode/mcmeta (with automatic fallback to procedural canvas if offline).
+ */
+export async function fetchVanillaDefaultSkin(variant = 'steve') {
+  const key = variant === 'alex' ? 'alex' : 'steve';
+  if (vanillaDefaultSkinCache.has(key)) {
+    return vanillaDefaultSkinCache.get(key);
+  }
+  const url =
+    key === 'alex'
+      ? `${MC_ASSETS_BASE}/entity/player/slim/alex.png`
+      : `${MC_ASSETS_BASE}/entity/player/wide/steve.png`;
+  try {
+    const img = await loadImageCORS(url);
+    vanillaDefaultSkinCache.set(key, img);
+    return img;
+  } catch {
+    return createDefaultSkinCanvas(key);
+  }
+}
 
 function makeCanvas(w, h) {
   const canvas = document.createElement('canvas');

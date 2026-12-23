@@ -27,6 +27,7 @@ import {
 import { ArmorStandScene } from './scene/ArmorStandScene.js';
 import {
   createDefaultSkinCanvas,
+  fetchVanillaDefaultSkin,
   detectSlimSkin,
   fetchSkinByUsername,
   loadSkinFromFile,
@@ -1638,23 +1639,29 @@ document.getElementById('btn-toggle-skin-body').addEventListener('click', (e) =>
   e.currentTarget.textContent = collapsed ? '▸' : '▾';
 });
 
-btnSkinSteve.addEventListener('click', () => {
+btnSkinSteve.addEventListener('click', async () => {
   state.skinPreset = 'steve';
   state.skinDisplayName = 'Steve';
   state.skinSlim = false;
-  scene.setPlayerSkin(createDefaultSkinCanvas('steve'), { slim: false });
   syncSkinChips();
   soundEngine.playClick();
+  const img = await fetchVanillaDefaultSkin('steve');
+  if (state.skinPreset === 'steve') {
+    scene.setPlayerSkin(img, { slim: false });
+  }
   showToast('Steve skini yüklendi!', '#3ee3dc');
 });
 
-btnSkinAlex.addEventListener('click', () => {
+btnSkinAlex.addEventListener('click', async () => {
   state.skinPreset = 'alex';
   state.skinDisplayName = 'Alex';
   state.skinSlim = true;
-  scene.setPlayerSkin(createDefaultSkinCanvas('alex'), { slim: true });
   syncSkinChips();
   soundEngine.playClick();
+  const img = await fetchVanillaDefaultSkin('alex');
+  if (state.skinPreset === 'alex') {
+    scene.setPlayerSkin(img, { slim: true });
+  }
   showToast('Alex (İnce Kol) skini yüklendi!', '#3ee3dc');
 });
 

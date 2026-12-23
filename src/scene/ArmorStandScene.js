@@ -9,6 +9,7 @@ import {
 } from '../textures/pixelArtGenerator.js';
 import {
   createDefaultSkinCanvas,
+  fetchVanillaDefaultSkin,
   buildPlayerSkinMaterials,
 } from '../textures/skinLoader.js';
 import { loadVanillaArmorSlotMaterials } from '../textures/mcAssetsApi.js';
@@ -79,6 +80,15 @@ export class ArmorStandScene {
     this._buildAmbientParticles();
     this._bindResize();
     this._animate();
+
+    // Preload official Mojang vanilla Steve skin so Player mode shows the real in-game Steve
+    const initialFallback = this.currentSkinSource;
+    fetchVanillaDefaultSkin('steve').then((img) => {
+      if (this.currentSkinSource === initialFallback && img && img !== initialFallback) {
+        this.currentSkinSource = img;
+        this._rebuildPlayerModel();
+      }
+    });
   }
 
   _initRenderer() {
