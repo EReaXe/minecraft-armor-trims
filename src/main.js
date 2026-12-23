@@ -35,6 +35,7 @@ import {
   loadSkinFromFile,
 } from './textures/skinLoader.js';
 import { encodeDesign, decodeDesign } from './utils/designCodec.js';
+import { saveSession, readSession, readTexture } from './utils/studioSession.js';
 import { generateShowcaseCardPng } from './utils/showcaseCard.js';
 import { drawBiomeBackdrop } from './textures/biomeBackdrop.js';
 import { TRANSLATIONS, detectInitialLang, saveLang } from './i18n/translations.js';
@@ -123,10 +124,9 @@ function updateUndoButtonState() {
   if (btn) btn.disabled = undoStack.length === 0;
 }
 
-function restoreSnapshot(snapStr) {
+function restoreSnapshot(snap) {
   isRestoringHistory = true;
   try {
-    const snap = JSON.parse(snapStr);
     state.currentBuildLabel = snap.currentBuildLabel;
     ARMOR_SLOTS.forEach(({ id }) => {
       const piece = snap.equipped?.[id] || null;
@@ -163,7 +163,7 @@ function performUndo() {
   if (undoStack.length === 0) return;
   redoStack.push(captureSnapshot());
   const prev = undoStack.pop();
-  restoreSnapshot(prev);
+  restoreSnapshot(JSON.parse(prev));
   soundEngine.playUnequip();
   showToast(localized('Geri alındı (Ctrl+Z)', 'Undone (Ctrl+Z)'), '#9b99b2');
 }
@@ -172,7 +172,7 @@ function performRedo() {
   if (redoStack.length === 0) return;
   undoStack.push(captureSnapshot());
   const next = redoStack.pop();
-  restoreSnapshot(next);
+  restoreSnapshot(JSON.parse(next));
   soundEngine.playClick();
   showToast(localized('İleri alındı (Ctrl+Y)', 'Redone (Ctrl+Y)'), '#3ee3dc');
 }
@@ -930,7 +930,7 @@ function renderTopControls() {
     btn.className = 'env-pill' + (state.environment === env.id ? ' active' : '');
     btn.dataset.env = env.id;
     btn.textContent = env.name.split(' ')[0];
-    btn.title = `Ortam: ${env.name}`;
+    btn.title = t('sceneLabel') + ' · ' + env.name;
     btn.addEventListener('click', () => {
       if (state.environment === env.id) return;
       pushUndoSnapshot();
@@ -2473,9 +2473,56 @@ if (splashEl) {
   });
 }
 
-// Auto-load design if opened via a ?kod=MCZ-... share link!
+async function restoreStudio(draft) {
+  const request = skinRequest;
+  if (TRIM_MATERIALS.some(m => m.id === draft.activeMineral)) state.activeMineral = draft.activeMineral;
+  if (TRIM_PATTERNS.some(p => p.id === draft.activeTrimPattern)) state.activeTrimPattern = draft.activeTrimPattern;
+  state.trimSearchQuery = typeof draft.trimSearchQuery === 'string' ? draft.trimSearchQuery : '';
+  document.getElementById('trim-search-input').value = state.trimSearchQuery;
+  state.trimDropMode = draft.trimDropMode === 'all' ? 'all' : 'single';
+  state.cmdVersion = draft.cmdVersion === '1.21.4' ? '1.21.4' : '1.21.5+';
+  document.querySelectorAll('#trim-drop-mode button').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.mode === state.trimDropMode));
+  document.querySelectorAll('#cmd-version-toggle button').forEach(btn =>
+    btn.classList.toggle('active', btn.dataset.ver === state.cmdVersion));
+  state.autoRotate = !!draft.autoRotate;
+  scene.setAutoRotate(state.autoRotate);
+  document.getElementById('btn-autorotate').classList.toggle('active', state.autoRotate);
+  renderMinerals();
+  renderTrims();
+  restoreSnapshot(draft);
+
+  const skin = draft.skinPreset === 'alex' ? await fetchVanillaDefaultSkin('alex')
+    : await readTexture(draft.skin).catch(() => null);
+  const capes = await Promise.all((draft.capes ?? []).map(async ({ png, ...cape }) => ({
+    ...cape, image: await readTexture(png).catch(() => null),
+  })));
+  if (request !== skinRequest) return;
+  if (skin) {
+    state.skinPreset = draft.skinPreset;
+    state.skinDisplayName = draft.skinDisplayName;
+  }
+  state.skinSlim = !!draft.skinSlim;
+  state.skinOverlay = !!draft.skinOverlay;
+  scene.setPlayerSkin(skin, { slim: state.skinSlim, showOverlay: state.skinOverlay });
+  syncSkinChips();
+  if (draft.modelMode === 'player') setModelMode('player');
+  if (skin && draft.capes) {
+    skinUsernameInput.value = state.skinDisplayName;
+    state.playerCapes = capes.filter(c => c.image);
+    capeStatus = state.playerCapes.length ? 'ready' : 'empty';
+    renderCapes();
+    setAccessories(draft.backAccessory, state.mainhandWeapon, state.offhandShield, state.elytraEnabled);
+  }
+}
+
 const urlKod = new URLSearchParams(window.location.search).get('kod');
-if (urlKod) {
+const draft = readSession(urlKod, performance.getEntriesByType('navigation')[0]?.type);
+if (draft) {
+  restoreStudio(draft).catch(() => {
+    showToast(localized('Oturum tam yüklenemedi.', 'Could not fully restore session.'), '#f5b942');
+  });
+} else if (urlKod) {
   try {
     const decoded = decodeDesign(urlKod);
     applyDecodedDesign(decoded, localized('Paylaşılan Tasarım', 'Shared design'), false);
@@ -2493,6 +2540,10 @@ try {
   if (!urlKod) openTutorial(0);
 }
 
-// Start with an iconic bare Armor Stand (matching the user's vision) so they can drag their first armor onto it immediately —
-// or should we start bare so the wooden Armor Stand shines front and center? YES!
-// Let's keep it bare on initial load so the exact Minecraft wooden Armor Stand from their uploaded image is immediately visible and ready to dress!
+function persistStudio() {
+  saveSession(state, scene.currentSkinSource, urlKod);
+}
+window.addEventListener('pagehide', persistStudio);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) persistStudio();
+});
