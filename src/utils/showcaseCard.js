@@ -16,6 +16,7 @@ import {
 } from '../textures/mcAssetsApi.js';
 import { getArmorIcon } from '../textures/pixelArtGenerator.js';
 import { encodeDesign } from './designCodec.js';
+import { drawBiomeBackdrop } from '../textures/biomeBackdrop.js';
 import { TRANSLATIONS } from '../i18n/translations.js';
 
 function loadImg(url) {
@@ -26,6 +27,32 @@ function loadImg(url) {
     img.onerror = () => resolve(null);
     img.src = url;
   });
+}
+
+function drawPixelIconWithOptionalGlint(ctx, iconImg, dx, dy, size, glint) {
+  if (!glint) {
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(iconImg, dx, dy, size, size);
+    return;
+  }
+  const tmp = document.createElement('canvas');
+  tmp.width = size;
+  tmp.height = size;
+  const tCtx = tmp.getContext('2d');
+  tCtx.imageSmoothingEnabled = false;
+  tCtx.drawImage(iconImg, 0, 0, size, size);
+  // Mask diagonal purple Minecraft enchantment sheen strictly to armor icon pixels
+  tCtx.globalCompositeOperation = 'source-atop';
+  const g = tCtx.createLinearGradient(0, 0, size, size);
+  g.addColorStop(0, 'rgba(130, 56, 255, 0.08)');
+  g.addColorStop(0.38, 'rgba(185, 102, 255, 0.28)');
+  g.addColorStop(0.54, 'rgba(225, 165, 255, 0.38)');
+  g.addColorStop(0.75, 'rgba(145, 68, 255, 0.16)');
+  g.addColorStop(1, 'rgba(110, 42, 230, 0.06)');
+  tCtx.fillStyle = g;
+  tCtx.fillRect(0, 0, size, size);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(tmp, dx, dy, size, size);
 }
 
 function drawRoundedRect(ctx, x, y, w, h, r) {
@@ -72,7 +99,7 @@ export async function generateShowcaseCardPng(scene, state, options = {}) {
 
   const lang = state.lang === 'en' ? 'en' : 'tr';
   const dict = TRANSLATIONS[lang];
-  const env = ENVIRONMENTS[state.environment] || ENVIRONMENTS.forge;
+  const env = ENVIRONMENTS[state.environment] || ENVIRONMENTS.village;
 
   // Determine card accent color from the first equipped trim mineral (or cyan fallback)
   let accentColor = '#3ee3dc';
@@ -87,12 +114,13 @@ export async function generateShowcaseCardPng(scene, state, options = {}) {
     }
   }
 
-  // 1. Rich Atmospheric Background Gradient
-  const bgGrad = ctx.createRadialGradient(W * 0.3, H * 0.45, 60, W * 0.42, H * 0.5, W * 0.85);
-  bgGrad.addColorStop(0, env.bgBottom);
-  bgGrad.addColorStop(0.6, env.bgTop);
-  bgGrad.addColorStop(1, '#09080f');
-  ctx.fillStyle = bgGrad;
+  // 1. Crisp Pixel-Art Minecraft Biome Backdrop + subtle vignette
+  drawBiomeBackdrop(ctx, state.environment, W, H, 1.2);
+  const bgVig = ctx.createLinearGradient(0, 0, W, 0);
+  bgVig.addColorStop(0, 'rgba(7, 6, 12, 0.22)');
+  bgVig.addColorStop(0.55, 'rgba(7, 6, 12, 0.35)');
+  bgVig.addColorStop(1, 'rgba(7, 6, 12, 0.72)');
+  ctx.fillStyle = bgVig;
   ctx.fillRect(0, 0, W, H);
 
   // Subtle ambient rim glow behind the 3D subject (brighter so dark armor/End scenes pop clearly!)
@@ -333,8 +361,7 @@ export async function generateShowcaseCardPng(scene, state, options = {}) {
       }
       const iconImg = (await loadImg(iconUrl)) || (await loadImg(getArmorIcon(slotObj.id, piece.material, piece.dye)));
       if (iconImg) {
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(iconImg, boxX + 10, boxY + 10, 44, 44);
+        drawPixelIconWithOptionalGlint(ctx, iconImg, boxX + 10, boxY + 10, 44, state.glint);
       }
 
       // Text details
@@ -476,7 +503,7 @@ async function generatePortraitStoryCardPng(scene, state) {
 
   const lang = state.lang === 'en' ? 'en' : 'tr';
   const dict = TRANSLATIONS[lang];
-  const env = ENVIRONMENTS[state.environment] || ENVIRONMENTS.forge;
+  const env = ENVIRONMENTS[state.environment] || ENVIRONMENTS.village;
 
   let accentColor = '#3ee3dc';
   for (const s of ARMOR_SLOTS) {
@@ -490,12 +517,13 @@ async function generatePortraitStoryCardPng(scene, state) {
     }
   }
 
-  // 1. Atmospheric Background
-  const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.3, 60, W * 0.5, H * 0.45, H * 0.72);
-  bgGrad.addColorStop(0, env.bgBottom);
-  bgGrad.addColorStop(0.55, env.bgTop);
-  bgGrad.addColorStop(1, '#09080f');
-  ctx.fillStyle = bgGrad;
+  // 1. Crisp Pixel-Art Minecraft Biome Backdrop + vertical editorial vignette
+  drawBiomeBackdrop(ctx, state.environment, W, H, 1.2);
+  const bgVig = ctx.createLinearGradient(0, 0, 0, H);
+  bgVig.addColorStop(0, 'rgba(7, 6, 12, 0.25)');
+  bgVig.addColorStop(0.5, 'rgba(7, 6, 12, 0.22)');
+  bgVig.addColorStop(1, 'rgba(7, 6, 12, 0.78)');
+  ctx.fillStyle = bgVig;
   ctx.fillRect(0, 0, W, H);
 
   const glowGrad = ctx.createRadialGradient(W * 0.5, 470, 40, W * 0.5, 470, 400);
@@ -728,8 +756,7 @@ async function generatePortraitStoryCardPng(scene, state) {
       }
       const iconImg = (await loadImg(iconUrl)) || (await loadImg(getArmorIcon(slotObj.id, piece.material, piece.dye)));
       if (iconImg) {
-        ctx.imageSmoothingEnabled = false;
-        ctx.drawImage(iconImg, boxX + 12, boxY + 12, 48, 48);
+        drawPixelIconWithOptionalGlint(ctx, iconImg, boxX + 12, boxY + 12, 48, state.glint);
       }
 
       const tx = boxX + boxS + 14;

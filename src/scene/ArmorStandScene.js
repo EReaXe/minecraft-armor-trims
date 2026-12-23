@@ -900,7 +900,7 @@ export class ArmorStandScene {
   }
 
   setEnvironment(envId) {
-    const env = ENVIRONMENTS[envId] || ENVIRONMENTS.forge;
+    const env = ENVIRONMENTS[envId] || ENVIRONMENTS.village;
     this.scene.fog.color.set(env.fogColor);
     this.ambientLight.color.set(env.ambientColor);
     this.ambientLight.intensity = env.ambientIntensity;
@@ -1034,7 +1034,7 @@ export class ArmorStandScene {
     out.width = glCanvas.width;
     out.height = glCanvas.height;
     const ctx = out.getContext('2d');
-    const env = ENVIRONMENTS[envId] || ENVIRONMENTS.forge;
+    const env = ENVIRONMENTS[envId] || ENVIRONMENTS.village;
     const grad = ctx.createRadialGradient(
       out.width * 0.5,
       out.height * 0.42,

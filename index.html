@@ -40,7 +40,7 @@
       </div>
     </div>
 
-    <div id="app" class="studio-shell env-forge" data-mobile-tab="armor">
+    <div id="app" class="studio-shell env-village" data-mobile-tab="armor">
       <!-- LEFT PANEL: MINECRAFT ARMOR INVENTORY -->
       <aside class="panel panel-left">
         <div class="panel-header">
@@ -68,6 +68,10 @@
 
       <!-- CENTER STAGE: 3D INTERACTIVE VIEWPORT -->
       <main class="viewport-stage">
+        <!-- Crisp GPU-Scaled Pixel-Art Minecraft Biome Backdrops (dual-buffer soft crossfade) -->
+        <canvas id="biome-backdrop-a" class="biome-backdrop active" width="320" height="180" aria-hidden="true"></canvas>
+        <canvas id="biome-backdrop-b" class="biome-backdrop" width="320" height="180" aria-hidden="true"></canvas>
+
         <!-- Top Floating Studio Bar -->
         <header class="stage-topbar">
           <div class="left-top-stack">
@@ -232,7 +236,7 @@
           </div>
           <div class="stage-quick-actions">
             <button id="btn-undo" class="action-btn" title="Geri Al (Ctrl+Z)" disabled>↶</button>
-            <button id="btn-randomize" class="action-btn">🎲 Rastgele Tasarla</button>
+            <button id="btn-randomize" class="action-btn mc-green-btn">🎲 Rastgele Tasarla</button>
             <button id="btn-clear-all" class="action-btn danger">✕ Temizle</button>
           </div>
         </footer>

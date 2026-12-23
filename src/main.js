@@ -35,6 +35,7 @@ import {
 } from './textures/skinLoader.js';
 import { encodeDesign, decodeDesign } from './utils/designCodec.js';
 import { generateShowcaseCardPng } from './utils/showcaseCard.js';
+import { drawBiomeBackdrop } from './textures/biomeBackdrop.js';
 import { TRANSLATIONS, detectInitialLang, saveLang } from './i18n/translations.js';
 import { soundEngine } from './audio/soundEffects.js';
 
@@ -52,7 +53,7 @@ const state = {
   activeTrimPattern: 'silence',
   activeDye: LEATHER_DYES[0].hex,
   trimDropMode: 'single', // 'single' | 'all'
-  environment: 'forge',
+  environment: 'village',
   pose: 'classic',
   glint: false,
   autoRotate: false,
@@ -247,18 +248,26 @@ function getSlotMeta(id) {
   return ARMOR_SLOTS.find((s) => s.id === id);
 }
 
-function showToast(msg, accent = '#3ee3dc') {
+function showToast(msg, accent = '#54d94b', title = null) {
   const el = document.createElement('div');
-  el.className = 'toast';
-  el.style.borderLeftColor = accent;
-  el.textContent = msg;
+  el.className = 'toast mc-advancement-toast';
+  el.style.setProperty('--toast-accent', accent);
+  const label = title || (state.lang === 'en' ? 'TrimForge Update' : 'TrimForge Bildirimi');
+  el.innerHTML = `
+    <span class="toast-icon-box"><span class="toast-icon-dot" style="background:${accent}"></span></span>
+    <span class="toast-text-col">
+      <span class="toast-title">${label}</span>
+      <span class="toast-msg"></span>
+    </span>
+  `;
+  el.querySelector('.toast-msg').textContent = msg;
   toastAreaEl.appendChild(el);
   setTimeout(() => {
     el.style.opacity = '0';
-    el.style.transform = 'translateY(-6px)';
+    el.style.transform = 'translateX(14px)';
     el.style.transition = 'all 0.25s ease';
     setTimeout(() => el.remove(), 260);
-  }, 2100);
+  }, 2400);
 }
 
 // =========================================================
@@ -463,19 +472,59 @@ function clearAllArmor() {
   refreshUI();
 }
 
+const LEGACY_ENV_MAP = { forge: 'deepdark', overworld: 'lush' };
+
+// Dual-buffer 320x180 GPU-scaled Pixel-Art Biome Backdrop (32x lighter + 650ms soft crossfade!)
+const biomeCanvasA = document.getElementById('biome-backdrop-a');
+const biomeCanvasB = document.getElementById('biome-backdrop-b');
+const biomeCtxA = biomeCanvasA ? biomeCanvasA.getContext('2d') : null;
+const biomeCtxB = biomeCanvasB ? biomeCanvasB.getContext('2d') : null;
+let activeBiomeSlot = 'a';
+let biomeBackdropTime = 0;
+
+function drawActiveBiomeFrame(envId = state.environment) {
+  const ctx = activeBiomeSlot === 'a' ? biomeCtxA : biomeCtxB;
+  if (!ctx) return;
+  drawBiomeBackdrop(ctx, envId, 320, 180, biomeBackdropTime);
+}
+
 function setEnvironment(envId) {
-  state.environment = envId;
-  appShell.className = `studio-shell env-${envId}${state.focusMode ? ' focus-mode' : ''}`;
-  scene.setEnvironment(envId);
+  const resolved = ENVIRONMENTS[envId] ? envId : (LEGACY_ENV_MAP[envId] || 'village');
+  const changed = state.environment !== resolved;
+  state.environment = resolved;
+  appShell.className = `studio-shell env-${resolved}${state.focusMode ? ' focus-mode' : ''}`;
+  scene.setEnvironment(resolved);
   envSwitcherEl.querySelectorAll('.env-pill').forEach((btn) => {
-    btn.classList.toggle('active', btn.dataset.env === envId);
+    btn.classList.toggle('active', btn.dataset.env === resolved);
   });
+
+  if (biomeCanvasA && biomeCanvasB) {
+    if (changed) {
+      // Crossfade: draw new biome onto inactive buffer, then swap opacity smoothly over 650ms!
+      activeBiomeSlot = activeBiomeSlot === 'a' ? 'b' : 'a';
+      drawActiveBiomeFrame(resolved);
+      biomeCanvasA.classList.toggle('active', activeBiomeSlot === 'a');
+      biomeCanvasB.classList.toggle('active', activeBiomeSlot === 'b');
+    } else {
+      drawActiveBiomeFrame(resolved);
+    }
+  }
+}
+
+if (biomeCanvasA && biomeCtxA) {
+  drawActiveBiomeFrame(state.environment);
+  setInterval(() => {
+    if (document.hidden) return;
+    biomeBackdropTime += 0.14;
+    drawActiveBiomeFrame(state.environment);
+  }, 160);
 }
 
 function setGlint(enabled) {
   state.glint = enabled;
   scene.setGlint(enabled);
   document.getElementById('btn-glint').classList.toggle('active', enabled);
+  equippedSlotsEl.classList.toggle('glint-on', enabled);
 }
 
 // =========================================================
@@ -623,8 +672,17 @@ function renderEquippedHUD() {
       hudImg.className = 'hud-item-icon';
       hudImg.src = iconUrl;
       hudImg.alt = slotObj.name;
-      hudImg.onerror = () => { hudImg.src = fallbackUrl; };
+      el.style.setProperty('--hud-icon-mask', `url("${iconUrl}")`);
+      hudImg.onerror = () => {
+        hudImg.src = fallbackUrl;
+        el.style.setProperty('--hud-icon-mask', `url("${fallbackUrl}")`);
+      };
       el.appendChild(hudImg);
+
+      // Pixel-masked animated Minecraft Enchantment Glint overlay (visible only when ✦ Büyü is active)
+      const glintLayer = document.createElement('span');
+      glintLayer.className = 'hud-item-glint';
+      el.appendChild(glintLayer);
 
       if (piece.material === 'leather' || piece.trim) {
         getTrimmedArmorIconDataUrl(
@@ -634,7 +692,10 @@ function renderEquippedHUD() {
           piece.dye,
           piece.trim?.pattern || null
         )
-          .then((trimmedUrl) => { hudImg.src = trimmedUrl; })
+          .then((trimmedUrl) => {
+            hudImg.src = trimmedUrl;
+            el.style.setProperty('--hud-icon-mask', `url("${trimmedUrl}")`);
+          })
           .catch(() => {});
       }
 
@@ -2204,6 +2265,7 @@ populateAccessorySelects();
 syncSkinChips();
 updateUndoButtonState();
 renderTopControls();
+setEnvironment(state.environment);
 renderLeatherDyes();
 renderMinerals();
 renderTrims();
