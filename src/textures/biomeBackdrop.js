@@ -556,18 +556,24 @@ function renderLushCaves(ctx, time) {
     const y = ay + bob;
 
     if (isBaby) {
-      // Tiny cute Baby Minecraft Axolotl (proportionally bigger flat head, tiny body & tail!)
-      const hx = dir > 0 ? ax + 3 : ax - 3;
-      // Tiny tail
-      px(ctx, dir > 0 ? ax - 3 : ax + 4, y + 1 + wag, 3, 1, tailCol);
-      // Tiny body
-      px(ctx, ax, y + 1, 4, 2, bodyCol);
+      // Clear, unmistakable cute Baby Minecraft Axolotl (big blocky head, bright side gills, compact body & wagging tail)
+      const hx = dir > 0 ? ax + 4 : ax - 4;
+      // Wagging tail
+      px(ctx, dir > 0 ? ax - 4 : ax + 5, y + 1 + wag, 4, 2, tailCol);
+      px(ctx, dir > 0 ? ax - 3 : ax + 5, y + wag, 3, 1, gillCol);
+      // Compact baby body + pale belly + tiny legs
+      px(ctx, ax, y + 1, 5, 2, bodyCol);
+      px(ctx, ax + 1, y + 2, 3, 1, bellyCol);
       px(ctx, ax + 1, y + 3, 1, 1, gillCol);
-      // Cute flat head + side gills (sticking horizontally behind cheek, NOT cat ears!)
-      px(ctx, hx, y, 4, 3, bodyCol);
-      px(ctx, dir > 0 ? hx - 2 : hx + 4, y, 2, 1, gillCol);
-      px(ctx, dir > 0 ? hx - 2 : hx + 4, y + 2, 2, 1, gillCol);
-      px(ctx, dir > 0 ? hx + 3 : hx, y + 1, 1, 1, '#1c1024'); // Eye
+      px(ctx, ax + 3, y + 3, 1, 1, gillCol);
+      // Proportionally big flat baby head + bright horizontal side gills + dark eye
+      px(ctx, hx, y, 5, 3, bodyCol);
+      px(ctx, hx + 1, y + 2, 3, 1, bellyCol);
+      const gx = dir > 0 ? hx - 2 : hx + 5;
+      px(ctx, gx, y, 2, 1, gillCol);
+      px(ctx, gx, y + 2, 2, 1, gillCol);
+      px(ctx, dir > 0 ? gx - 1 : gx + 1, y + 1, 2, 1, gillCol);
+      px(ctx, dir > 0 ? hx + 3 : hx + 1, y + 1, 1, 1, '#1c1024'); // Eye
       return;
     }
 
