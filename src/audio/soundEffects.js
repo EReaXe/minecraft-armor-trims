@@ -73,6 +73,7 @@ class SoundEngine {
   constructor() {
     this.enabled = true;
     this.cache = new Map();
+    this.activeBiomeAudio = null;
   }
 
   _playSpec(spec, jitter = 0.05) {
@@ -132,7 +133,29 @@ class SoundEngine {
 
   playBiome(envId = 'village') {
     const spec = BIOME_SOUNDS[envId] || BIOME_SOUNDS.village;
-    this._playSpec(spec, 0.03);
+    if (!this.enabled || !spec || !spec.url) return;
+    try {
+      // Stop any currently playing biome sound so rapid theme switching always plays the new sound cleanly!
+      if (this.activeBiomeAudio) {
+        this.activeBiomeAudio.pause();
+        this.activeBiomeAudio.currentTime = 0;
+      }
+      let audio = this.cache.get(spec.url);
+      if (!audio) {
+        audio = new Audio(spec.url);
+        audio.preload = 'auto';
+        this.cache.set(spec.url, audio);
+      }
+      audio.pause();
+      audio.currentTime = 0;
+      audio.volume = Math.max(0, Math.min(1, spec.vol ?? 0.65));
+      audio.preservesPitch = false;
+      audio.playbackRate = spec.rate ?? 1.0;
+      this.activeBiomeAudio = audio;
+      audio.play().catch(() => {});
+    } catch {
+      // Ignore autoplay restrictions
+    }
   }
 }
 
