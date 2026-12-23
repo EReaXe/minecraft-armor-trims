@@ -66,6 +66,7 @@ export class ArmorStandScene {
     this.weaponRequestToken = 0;
     this.backRequestToken = 0;
     this.shieldRequestToken = 0;
+    this.cameraAnimTarget = null;
 
     // Burst particles on equip / trim
     this.burstParticles = [];
@@ -118,6 +119,9 @@ export class ArmorStandScene {
     this.controls.maxPolarAngle = Math.PI * 0.56;
     this.controls.autoRotate = false;
     this.controls.autoRotateSpeed = 1.8;
+    this.controls.addEventListener('start', () => {
+      this.cameraAnimTarget = null;
+    });
     this.controls.update();
 
     this.ambientLight = new THREE.AmbientLight('#a896b0', 0.9);
@@ -149,6 +153,9 @@ export class ArmorStandScene {
   }
 
   _buildPedestal() {
+    this.pedestalGroup = new THREE.Group();
+    this.scene.add(this.pedestalGroup);
+
     const pedestalTex = createPedestalTexture();
     const pedMat = new THREE.MeshStandardMaterial({
       map: pedestalTex,
@@ -160,12 +167,12 @@ export class ArmorStandScene {
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(22 * PX, 2.5 * PX, 22 * PX), pedMat);
     plinth.position.set(0, -1.25 * PX, 0);
     plinth.receiveShadow = true;
-    this.scene.add(plinth);
+    this.pedestalGroup.add(plinth);
 
     const lowerStep = new THREE.Mesh(new THREE.BoxGeometry(28 * PX, 2 * PX, 28 * PX), pedMat);
     lowerStep.position.set(0, -3.5 * PX, 0);
     lowerStep.receiveShadow = true;
-    this.scene.add(lowerStep);
+    this.pedestalGroup.add(lowerStep);
 
     // Subtle glowing forge rune ring around the plinth
     const ringGeo = new THREE.RingGeometry(0.92, 0.98, 32);
@@ -178,7 +185,7 @@ export class ArmorStandScene {
     this.pedestalRing = new THREE.Mesh(ringGeo, ringMat);
     this.pedestalRing.rotation.x = -Math.PI / 2;
     this.pedestalRing.position.y = -0.005;
-    this.scene.add(this.pedestalRing);
+    this.pedestalGroup.add(this.pedestalRing);
 
     // Shadow-catching floor plane
     const floor = new THREE.Mesh(
@@ -188,7 +195,7 @@ export class ArmorStandScene {
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -4.5 * PX;
     floor.receiveShadow = true;
-    this.scene.add(floor);
+    this.pedestalGroup.add(floor);
   }
 
   _buildArmorStand() {
@@ -846,9 +853,18 @@ export class ArmorStandScene {
   }
 
   resetCamera() {
-    this.camera.position.set(2.15, 1.56, 3.85);
+    this.cameraAnimTarget = new THREE.Vector3(2.15, 1.56, 3.85);
     this.controls.target.set(0, 0.98, 0);
-    this.controls.update();
+  }
+
+  setCameraPreset(view = 'front') {
+    const map = {
+      front: new THREE.Vector3(0, 1.38, 4.15),
+      side: new THREE.Vector3(4.15, 1.38, 0),
+      back: new THREE.Vector3(0, 1.38, -4.15),
+    };
+    this.cameraAnimTarget = map[view] || map.front;
+    this.controls.target.set(0, 0.98, 0);
   }
 
   // Raycast pointer screen coordinates against the 4 armor zones
@@ -886,9 +902,41 @@ export class ArmorStandScene {
     });
   }
 
-  captureScreenshot() {
+  captureScreenshot({ transparent = false, envId = 'forge' } = {}) {
+    if (transparent) {
+      const prevPed = this.pedestalGroup.visible;
+      const prevPart = this.ambientParticles.visible;
+      this.pedestalGroup.visible = false;
+      this.ambientParticles.visible = false;
+      this.renderer.render(this.scene, this.camera);
+      const dataUrl = this.renderer.domElement.toDataURL('image/png');
+      this.pedestalGroup.visible = prevPed;
+      this.ambientParticles.visible = prevPart;
+      this.renderer.render(this.scene, this.camera);
+      return dataUrl;
+    }
+
     this.renderer.render(this.scene, this.camera);
-    return this.renderer.domElement.toDataURL('image/png');
+    const glCanvas = this.renderer.domElement;
+    const out = document.createElement('canvas');
+    out.width = glCanvas.width;
+    out.height = glCanvas.height;
+    const ctx = out.getContext('2d');
+    const env = ENVIRONMENTS[envId] || ENVIRONMENTS.forge;
+    const grad = ctx.createRadialGradient(
+      out.width * 0.5,
+      out.height * 0.42,
+      out.width * 0.05,
+      out.width * 0.5,
+      out.height * 0.45,
+      out.width * 0.72
+    );
+    grad.addColorStop(0, env.bgBottom);
+    grad.addColorStop(1, env.bgTop);
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, out.width, out.height);
+    ctx.drawImage(glCanvas, 0, 0);
+    return out.toDataURL('image/png');
   }
 
   _bindResize() {
@@ -910,6 +958,14 @@ export class ArmorStandScene {
     requestAnimationFrame(() => this._animate());
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.getElapsedTime();
+
+    if (this.cameraAnimTarget) {
+      this.camera.position.lerp(this.cameraAnimTarget, Math.min(1, dt * 8.5));
+      if (this.camera.position.distanceTo(this.cameraAnimTarget) < 0.015) {
+        this.camera.position.copy(this.cameraAnimTarget);
+        this.cameraAnimTarget = null;
+      }
+    }
 
     this.controls.update();
 

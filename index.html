@@ -3,9 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Minecraft 3D Zırh Atölyesi — Armor Stand & Trim Studio</title>
+    <title>Minecraft 3D Zırh Atölyesi — Armor Stand &amp; Trim Studio</title>
+    <meta
+      name="description"
+      content="360° dönebilen interaktif 3D Minecraft Zırh Standı, Oyuncu Skini, 18 Zırh Süslemesi, Bakır Zırh, Resmi Pelerinler, Elitra ve /summon Komut Stüdyosu."
+    />
+    <meta name="theme-color" content="#14131c" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+
+    <!-- Open Graph / Discord / WhatsApp Share Card -->
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://lurall.github.io/minecraft-armor-trims/" />
+    <meta property="og:title" content="Minecraft 3D Zırh Atölyesi — Armor Stand &amp; Trim Studio" />
+    <meta
+      property="og:description"
+      content="Kendi skininde veya 360° Zırh Standında tüm Minecraft 2026 zırhlarını, 18 süslemeyi, pelerinli Elitra'yı tasarla ve /summon komutu al!"
+    />
+    <meta property="og:image" content="https://lurall.github.io/minecraft-armor-trims/og-preview.png" />
+    <meta property="og:image:width" content="1440" />
+    <meta property="og:image:height" content="900" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Minecraft 3D Zırh Atölyesi — Armor Stand &amp; Trim Studio" />
+    <meta
+      name="twitter:description"
+      content="360° 3D Minecraft Armor Stand, Player Skin, Copper Armor, 18 Trims, Capes, Elytra &amp; /summon Studio."
+    />
+    <meta name="twitter:image" content="https://lurall.github.io/minecraft-armor-trims/og-preview.png" />
   </head>
   <body>
+    <!-- Smooth Studio Opening Splash -->
+    <div id="studio-splash" class="studio-splash" aria-hidden="true">
+      <div class="splash-inner">
+        <span class="brand-cube splash-cube"></span>
+        <span id="splash-label" class="splash-label">ZIRH ATÖLYESİ 3D YÜKLENİYOR...</span>
+      </div>
+    </div>
+
     <div id="app" class="studio-shell env-forge" data-mobile-tab="armor">
       <!-- LEFT PANEL: MINECRAFT ARMOR INVENTORY -->
       <aside class="panel panel-left">
@@ -132,14 +166,27 @@
             <button id="btn-reset-cam" class="icon-btn" title="Kamerayı Sıfırla">
               <span>⌖</span>
             </button>
-            <button id="btn-screenshot" class="icon-btn" title="PNG Ekran Görüntüsü İndir">
-              <span>📷</span> PNG
-            </button>
+            <div class="png-menu-wrap">
+              <button id="btn-screenshot" class="icon-btn" title="PNG Ekran Görüntüsü İndir">
+                <span>📷</span> <span data-i18n="pngBtn">PNG</span>
+              </button>
+              <div id="png-popover" class="png-popover hidden">
+                <button id="btn-png-transparent" class="png-opt-btn" data-i18n="pngTransparent">
+                  ✦ Şeffaf PNG (Thumbnail)
+                </button>
+                <button id="btn-png-studio" class="png-opt-btn" data-i18n="pngStudio">
+                  🖼 Arka Planlı PNG
+                </button>
+              </div>
+            </div>
             <button id="btn-share-code" class="icon-btn accent-btn" title="Tasarım Kodu Oluştur / Yükle (MCZ-...)">
-              <span>🔗</span> Kod
+              <span>🔗</span> <span data-i18n="codeBtn">Kod</span>
             </button>
             <button id="btn-command" class="icon-btn" title="Minecraft 1.21 Komutu Üret">
-              <span>&lt;/&gt;</span> Komut
+              <span>&lt;/&gt;</span> <span data-i18n="cmdBtn">Komut</span>
+            </button>
+            <button id="btn-lang" class="icon-btn" title="Dil Değiştir / Switch Language">
+              TR
             </button>
             <button id="btn-help" class="icon-btn" title="Nasıl Kullanılır? (Rehber)" aria-label="Rehber">
               <span>?</span>
@@ -152,8 +199,13 @@
 
         <!-- Left Floating Equipped Armor HUD (Minecraft 4-slot vertical bar) -->
         <div class="equipped-hud">
-          <div class="hud-label">KUŞANILAN</div>
+          <div class="hud-label" data-i18n="equippedLabel">KUŞANILAN</div>
           <div id="equipped-slots" class="equipped-slots"></div>
+          <div class="cam-preset-stack" id="cam-presets" title="Kamera Açıları">
+            <button class="cam-pill" data-cam="front" data-i18n="camFront">Ön</button>
+            <button class="cam-pill" data-cam="side" data-i18n="camSide">Yan</button>
+            <button class="cam-pill" data-cam="back" data-i18n="camBack">Arka</button>
+          </div>
         </div>
 
         <!-- Live Drag Drop Indicator -->

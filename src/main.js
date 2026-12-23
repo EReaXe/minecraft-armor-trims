@@ -32,6 +32,7 @@ import {
   loadSkinFromFile,
 } from './textures/skinLoader.js';
 import { encodeDesign, decodeDesign } from './utils/designCodec.js';
+import { TRANSLATIONS, detectInitialLang, saveLang } from './i18n/translations.js';
 import { soundEngine } from './audio/soundEffects.js';
 
 // =========================================================
@@ -62,7 +63,12 @@ const state = {
   offhandShield: 'none',
   trimSearchQuery: '',
   cmdVersion: '1.21.5+',
+  lang: detectInitialLang(),
 };
+
+function t(key) {
+  return TRANSLATIONS[state.lang]?.[key] ?? TRANSLATIONS.tr[key] ?? key;
+}
 
 // Undo / Redo History Stack (Ctrl+Z / Ctrl+Y)
 const undoStack = [];
@@ -1187,15 +1193,156 @@ document.getElementById('btn-reset-cam').addEventListener('click', () => {
   soundEngine.playClick();
 });
 
-document.getElementById('btn-screenshot').addEventListener('click', () => {
-  const dataUrl = scene.captureScreenshot();
+// PNG Export Popover (Transparent Thumbnail PNG vs Studio Background PNG)
+const pngPopoverEl = document.getElementById('png-popover');
+document.getElementById('btn-screenshot').addEventListener('click', (e) => {
+  e.stopPropagation();
+  pngPopoverEl.classList.toggle('hidden');
+  soundEngine.playClick();
+});
+document.addEventListener('click', (e) => {
+  if (!pngPopoverEl.contains(e.target) && e.target.id !== 'btn-screenshot') {
+    pngPopoverEl.classList.add('hidden');
+  }
+});
+
+function downloadPng(transparent) {
+  pngPopoverEl.classList.add('hidden');
+  const dataUrl = scene.captureScreenshot({ transparent, envId: state.environment });
   const a = document.createElement('a');
   a.href = dataUrl;
-  a.download = `minecraft-zirh-tasarimi-${Date.now()}.png`;
+  a.download = `minecraft-armor-${transparent ? 'transparent' : 'studio'}-${Date.now()}.png`;
   a.click();
   soundEngine.playClick();
-  showToast('PNG ekran görüntüsü indirildi!', '#3ee3dc');
+  showToast(
+    transparent
+      ? (state.lang === 'en' ? 'Transparent PNG downloaded!' : 'Şeffaf arka planlı PNG indirildi!')
+      : (state.lang === 'en' ? 'Studio PNG downloaded!' : 'Arka planlı PNG indirildi!'),
+    '#3ee3dc'
+  );
+}
+
+document.getElementById('btn-png-transparent').addEventListener('click', () => downloadPng(true));
+document.getElementById('btn-png-studio').addEventListener('click', () => downloadPng(false));
+
+// One-click Smooth Camera Angle Presets (Front / Side / Back)
+document.querySelectorAll('#cam-presets .cam-pill').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    scene.setCameraPreset(btn.dataset.cam);
+    soundEngine.playClick();
+  });
 });
+
+// TR / EN Language Switcher
+const btnLang = document.getElementById('btn-lang');
+
+function applyLanguageUI() {
+  const dict = TRANSLATIONS[state.lang];
+  document.documentElement.lang = state.lang;
+  if (btnLang) btnLang.textContent = state.lang.toUpperCase();
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const key = el.dataset.i18n;
+    if (dict[key]) el.textContent = dict[key];
+  });
+
+  // Update key static UI labels cleanly
+  const setTxt = (sel, val) => {
+    const el = document.querySelector(sel);
+    if (el && val) el.textContent = val;
+  };
+  const setHtml = (sel, val) => {
+    const el = document.querySelector(sel);
+    if (el && val) el.innerHTML = val;
+  };
+  const setPh = (sel, val) => {
+    const el = document.querySelector(sel);
+    if (el && val) el.placeholder = val;
+  };
+
+  setTxt('.brand-text', dict.brandTitle);
+  setTxt('.panel-left .mc-badge', dict.invBadge);
+  setTxt('.panel-left h2', dict.invTitle);
+  setHtml('.panel-hint', dict.invHint);
+  setTxt('.dye-section .section-mini-header span:first-child', dict.leatherDye);
+  setTxt('.panel-right .mc-badge', dict.smithBadge);
+  setTxt('.panel-right h2', dict.smithTitle);
+  setTxt('#btn-apply-trim-all', dict.applyAllBtn);
+  setTxt('#btn-randomize', dict.randomizeBtn);
+  setTxt('#btn-clear-all', dict.clearBtn);
+  setTxt('#btn-feedback', `💬 ${dict.feedbackBtn}`);
+  setTxt('#btn-accessories', `⚔ ${dict.accessoriesBtn}`);
+  setTxt('#btn-glint', `✦ ${dict.glintBtn}`);
+  setTxt('#btn-fetch-skin', dict.skinFetch);
+  setTxt('.skin-upload-btn', dict.skinUpload);
+  setTxt('#btn-skin-overlay', dict.skinLayer);
+  setTxt('#btn-copy-command', dict.cmdCopy);
+  setTxt('#btn-copy-design-code', dict.codeCopy);
+  setTxt('#btn-copy-share-link', dict.codeLink);
+  setTxt('#btn-load-design-code', dict.codeLoad);
+  setTxt('#command-modal h3', dict.cmdTitle);
+  setTxt('.cmd-ver-label', dict.cmdVerLabel);
+  setTxt('.survival-cost-box .section-mini-header span', dict.cmdSurvivalTitle);
+  setTxt('#code-modal h3', dict.codeTitle);
+  setTxt('#feedback-modal h3', dict.feedbackTitle);
+  setTxt('#splash-label', dict.splashText);
+
+  setPh('#skin-username-input', dict.skinPlaceholder);
+  setPh('#trim-search-input', dict.trimSearchPlaceholder);
+  setPh('#save-slot-name', dict.saveNamePlaceholder);
+  setPh('#design-code-input', dict.codePlaceholder);
+
+  // Mobile tab labels
+  const mobBtns = document.querySelectorAll('#mobile-tab-bar .mobile-tab-btn');
+  if (mobBtns.length === 3) {
+    mobBtns[0].textContent = dict.mobArmor;
+    mobBtns[1].textContent = dict.mobTrims;
+    mobBtns[2].textContent = `${dict.mobPresets} (${PRESETS.length})`;
+  }
+
+  // Stand / Skin toggle
+  const modelBtns = document.querySelectorAll('#model-mode-switcher button');
+  if (modelBtns.length === 2) {
+    modelBtns[0].textContent = dict.standMode;
+    modelBtns[1].textContent = dict.skinMode;
+  }
+
+  // Trim drop mode toggle
+  const dropBtns = document.querySelectorAll('#trim-drop-mode button');
+  if (dropBtns.length === 2) {
+    dropBtns[0].textContent = dict.modeSingle;
+    dropBtns[1].textContent = dict.modeAll;
+  }
+
+  // Presets / Saved tabs
+  const ptabBtns = document.querySelectorAll('#presets-tab-toggle button');
+  if (ptabBtns.length === 2) {
+    ptabBtns[0].textContent = `${dict.tabPresets} (${PRESETS.length})`;
+  }
+
+  // Re-render dynamic lists so env/pose/elytra labels sync
+  envSwitcherEl.querySelectorAll('.env-pill').forEach((b) => {
+    b.textContent = dict.envNames[b.dataset.env] || b.textContent;
+  });
+  Array.from(poseSelectEl.options).forEach((opt) => {
+    opt.textContent = `${dict.posePrefix}: ${dict.poseNames[opt.value] || opt.value}`;
+  });
+  btnElytraToggle.textContent = state.elytraEnabled
+    ? (state.backAccessory !== 'none' ? dict.elytraOnCape : dict.elytraOnPlain)
+    : dict.elytraOff;
+  syncSkinChips();
+  renderSavedSlots();
+}
+
+if (btnLang) {
+  btnLang.addEventListener('click', () => {
+    state.lang = state.lang === 'tr' ? 'en' : 'tr';
+    saveLang(state.lang);
+    applyLanguageUI();
+    soundEngine.playClick();
+    showToast(state.lang === 'en' ? 'Language switched to English' : 'Dil Türkçe olarak değiştirildi', '#3ee3dc');
+  });
+}
 
 document.getElementById('btn-randomize').addEventListener('click', randomizeDesign);
 document.getElementById('btn-clear-all').addEventListener('click', clearAllArmor);
@@ -1848,6 +1995,15 @@ renderTrims();
 renderPresets();
 renderSavedSlots();
 refreshUI();
+applyLanguageUI();
+
+// Smoothly dismiss opening splash screen
+const splashEl = document.getElementById('studio-splash');
+if (splashEl) {
+  requestAnimationFrame(() => {
+    setTimeout(() => splashEl.classList.add('fade-out'), 220);
+  });
+}
 
 // Auto-load design if opened via a ?kod=MCZ-... share link!
 const urlKod = new URLSearchParams(window.location.search).get('kod');
