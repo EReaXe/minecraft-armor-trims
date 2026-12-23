@@ -12,7 +12,7 @@
 
 <br />
 
-<img src="docs/screenshots/hero-studio.png" alt="Minecraft 3D Zırh Atölyesi — Netherit + Elmas Sessizlik + Elitra + Kılıç ve Kalkan" width="100%" />
+<img src="docs/screenshots/hero-studio-v2.png" alt="Minecraft 3D Zırh Atölyesi — Netherit + Elmas Sessizlik + Elitra + Kılıç ve Kalkan" width="100%" />
 
 </div>
 
@@ -25,7 +25,7 @@
 - Tek tıkla **`🪵 Stand ↔ 🧑 Skin`** geçişi yaparak kendi **Minecraft kullanıcı adınla** skinini çekebilir veya bilgisayardan `64×64` / `64×32` **`.png`** skin yükleyebilirsin *(4px Klasik / 3px İnce Alex kol + 2. katman desteği)*.
 
 <p align="center">
-  <img src="docs/screenshots/player-skin.png" alt="3D Oyuncu Skini Modu" width="88%" />
+  <img src="docs/screenshots/player-skin-v2.png" alt="3D Oyuncu Skini Modu" width="88%" />
 </p>
 
 ---
@@ -38,7 +38,7 @@
 - **Gerçek Oyun İçi `.ogg` Sesleri:** Her zırh materyali, 11 maden ve 18 şablonun tamamı (Warden kalp atışı, End Portalı, Breeze rüzgârı, Vault açılışı, Bakır Zırh kuşanma vb.) kendi gerçek Minecraft sesini çalar.
 
 <p align="center">
-  <img src="docs/screenshots/copper-armor.png" alt="2026 Bakır Zırh ve Resmi Süslemeler" width="88%" />
+  <img src="docs/screenshots/copper-armor-v2.png" alt="2026 Bakır Zırh ve Resmi Süslemeler" width="88%" />
 </p>
 
 ---
@@ -49,7 +49,7 @@
 - **Sağ El & Sol El:** 3D hacimli **Netherit / Elmas / Bakır / Altın / Demir Kılıç**, **Netherit Balta**, **Topuz (Mace)**, **3D Üç Dişli Mızrak** ve resmi dokulu **Klasik / Kraliyet / Nether / End Kalkanları**.
 
 <p align="center">
-  <img src="docs/screenshots/cherry-elytra.png" alt="Kiraz Çiçeği Pelerinli 3D Elitra" width="88%" />
+  <img src="docs/screenshots/cherry-elytra-v2.png" alt="Kiraz Çiçeği Pelerinli 3D Elitra" width="88%" />
 </p>
 
 ---
@@ -58,7 +58,7 @@
 - `900px` altı telefon ve tablet ekranlarında otomatik olarak dikey mobil düzene geçer: üstte dokunmatik 360° 3D sahne, ortada **`🛡 Zırhlar | ✦ Süsleme | ★ Setler (16)`** sekmeleri, altta tam ekran dokunmatik envanter.
 
 <p align="center">
-  <img src="docs/screenshots/mobile-view.png" alt="Mobil Telefon Responsive Görünümü" width="320" />
+  <img src="docs/screenshots/mobile-view-v2.png" alt="Mobil Telefon Responsive Görünümü" width="320" />
 </p>
 
 ---
