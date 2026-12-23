@@ -57,9 +57,10 @@ function lerpHex(hexA, hexB, t) {
 function renderVillage(ctx, time) {
   const rand = mulberry32(104729);
 
-  // Peaceful ~10-minute Minecraft day-night cycle (starts at iconic starry twilight)
-  // phase: 0.00 = Midnight, 0.25 = Sunrise, 0.50 = Noon, 0.75 = Sunset
-  const phase = (0.08 + time * 0.0016) % 1;
+  // Real-time local device clock sync!
+  // 00:00 = 0.00 (Midnight), 06:00 = 0.25 (Sunrise), 12:00 = 0.50 (Noon), 18:00 = 0.75 (Sunset)
+  const now = new Date();
+  const phase = (now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600) / 24;
 
   // 4 Keyframe Sky Palettes (7 stepped bands from zenith to horizon)
   const PAL = {
