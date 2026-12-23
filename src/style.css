@@ -2478,7 +2478,19 @@ img {
     box-shadow: 0 0 10px rgba(62, 227, 220, 0.2);
   }
 
-  /* Bottom 52% Drawer Area */
+  /* Bottom 52% Drawer Area — disable GPU-heavy blur & drop-shadow on mobile for silky 60fps scroll */
+  .panel,
+  .brand-chip,
+  .control-pill-group,
+  .icon-btn,
+  .mc-select,
+  .equipped-hud,
+  .feedback-pill,
+  .action-btn {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
   .panel {
     order: 3;
     flex: 1;
@@ -2488,6 +2500,20 @@ img {
     border-left: none;
     border-right: none;
     box-shadow: none;
+    background: #0d0c13;
+  }
+
+  .inventory-scroll,
+  .trim-grid,
+  .presets-grid {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    contain: layout style paint;
+  }
+
+  .mc-slot img {
+    filter: none;
   }
 
   .panel-header {

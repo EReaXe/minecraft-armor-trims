@@ -897,6 +897,15 @@ function refreshUI() {
 function attachDraggable(el, payload) {
   el.addEventListener('pointerdown', (e) => {
     if (e.button !== 0) return;
+    // On touch devices, keep native 60fps momentum scrolling silky-smooth:
+    // tapping equips/selects immediately, swiping scrolls without triggering 3D drag/raycast!
+    if (e.pointerType === 'touch') {
+      drag.active = false;
+      drag.started = false;
+      el.dataset.touchStartX = String(e.clientX);
+      el.dataset.touchStartY = String(e.clientY);
+      return;
+    }
     e.preventDefault();
     drag.active = true;
     drag.started = false;
@@ -906,6 +915,34 @@ function attachDraggable(el, payload) {
     drag.sourceEl = el;
     drag.hoveredSlot = null;
     drag.hoveredHudSlot = null;
+  });
+
+  el.addEventListener('pointerup', (e) => {
+    if (e.pointerType !== 'touch') return;
+    const sx = Number(el.dataset.touchStartX || 0);
+    const sy = Number(el.dataset.touchStartY || 0);
+    if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) return; // user scrolled, ignore tap
+    if (payload.type === 'armor') {
+      equipArmorPiece(payload.slot, payload.material, { dye: payload.dye });
+    } else if (payload.type === 'mineral') {
+      state.activeMineral = payload.mineral;
+      soundEngine.playMineralSelect(payload.mineral);
+      renderMinerals();
+      renderTrims();
+    } else if (payload.type === 'trim') {
+      state.activeTrimPattern = payload.pattern;
+      soundEngine.playTrimSelect(payload.pattern);
+      renderTrims();
+      const anyEquipped = ARMOR_SLOTS.some((s) => !!state.equipped[s.id]);
+      if (anyEquipped && state.trimDropMode === 'all') {
+        applyTrimToAllEquipped(payload.pattern, state.activeMineral);
+      } else {
+        showToast(
+          `"${getPattern(payload.pattern).name}" seçildi!`,
+          getMineral(state.activeMineral).uiColor
+        );
+      }
+    }
   });
 }
 
