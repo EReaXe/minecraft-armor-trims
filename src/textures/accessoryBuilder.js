@@ -97,34 +97,40 @@ async function build3DTridentGroup() {
 
   // Exact official TridentModel.java geometry:
   // Sleek 1x25x1 pole + 3x2x1 crossbar + three razor-sharp 1x4x1 prongs (with crisp 1px gaps!)
+  // Inner shaftGroup rotated 90° around Y so the 3 prongs spread vertically (clearly visible from side & 3/4 views!)
+  const shaftGroup = new THREE.Group();
+  shaftGroup.rotation.y = Math.PI / 2;
+
   const pole = new THREE.Mesh(new THREE.BoxGeometry(1 * S, 25 * S, 1 * S), poleMats);
-  pole.position.set(0, 2.5 * S, 0);
+  pole.position.set(0, 5.5 * S, 0);
   pole.castShadow = true;
-  group.add(pole);
+  shaftGroup.add(pole);
 
   const base = new THREE.Mesh(new THREE.BoxGeometry(3 * S, 2 * S, 1 * S), baseMats);
-  base.position.set(0, 16.0 * S, 0);
+  base.position.set(0, 19.0 * S, 0);
   base.castShadow = true;
-  group.add(base);
+  shaftGroup.add(base);
 
   const midSpike = new THREE.Mesh(new THREE.BoxGeometry(1 * S, 4 * S, 1 * S), midMats);
-  midSpike.position.set(0, 19.0 * S, 0);
+  midSpike.position.set(0, 22.0 * S, 0);
   midSpike.castShadow = true;
-  group.add(midSpike);
+  shaftGroup.add(midSpike);
 
   const leftSpike = new THREE.Mesh(new THREE.BoxGeometry(1 * S, 4 * S, 1 * S), leftMats);
-  leftSpike.position.set(-2.0 * S, 18.0 * S, 0);
+  leftSpike.position.set(-2.0 * S, 21.0 * S, 0);
   leftSpike.castShadow = true;
-  group.add(leftSpike);
+  shaftGroup.add(leftSpike);
 
   const rightSpike = new THREE.Mesh(new THREE.BoxGeometry(1 * S, 4 * S, 1 * S), rightMats);
-  rightSpike.position.set(2.0 * S, 18.0 * S, 0);
+  rightSpike.position.set(2.0 * S, 21.0 * S, 0);
   rightSpike.castShadow = true;
-  group.add(rightSpike);
+  shaftGroup.add(rightSpike);
 
-  // Held in the right fist pointing naturally forward-upward (aligned with standard Minecraft handheld weapons!)
-  group.rotation.set(1.05, 0, 0);
-  group.position.set(0, -0.3 * PX, 0.3 * PX);
+  group.add(shaftGroup);
+
+  // Held in the right fist matching vanilla Minecraft thirdperson_righthand (~13° above horizontal)
+  group.rotation.set(1.35, 0, 0);
+  group.position.set(0, -0.2 * PX, 0.2 * PX);
   return group;
 }
 
@@ -151,8 +157,8 @@ export async function buildExtrudedWeaponGroup(weaponId) {
 
   // Unified official Minecraft `handheld.json` grip across Swords, Axes, and Mace!
   const isAxe = weaponId.includes('axe');
-  const gripX = 3;
-  const gripY = 13;
+  const gripX = 2.5;
+  const gripY = 13.5;
 
   const bladeHolder = new THREE.Group();
   for (let y = 0; y < 16; y++) {
@@ -185,9 +191,9 @@ export async function buildExtrudedWeaponGroup(weaponId) {
     }
   }
 
-  // Official Minecraft `handheld.json` thirdperson_righthand pitch (~55° from vertical = ~35° forward-upward)
-  // Same natural grip angle for Swords, Axes, and Mace!
-  bladeHolder.rotation.x = 0.22;
+  // Official Minecraft `handheld.json` thirdperson_righthand pitch (rotation [0, -90, 55] -> ~12° above horizontal)
+  // Blade starts at 47.3° above horizontal; rotating +0.62 rad (~35.5°) brings it to ~11.8° above horizontal.
+  bladeHolder.rotation.x = 0.62;
   group.add(bladeHolder);
   return group;
 }

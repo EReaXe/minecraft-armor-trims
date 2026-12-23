@@ -355,7 +355,7 @@ export class ArmorStandScene {
     this.bodyPivot.add(this.backHolder);
 
     this.rightHandHolder = new THREE.Group();
-    this.rightHandHolder.position.set(0, -9.2 * PX, 1.35 * PX);
+    this.rightHandHolder.position.set(0, -9.2 * PX, 1.55 * PX);
     this.rightArmPivot.add(this.rightHandHolder);
 
     // Positioned cleanly outside armored sleeves with back handle gripping forearm
