@@ -513,18 +513,20 @@ function setEnvironment(envId) {
 
 if (biomeCanvasA && biomeCtxA) {
   drawActiveBiomeFrame(state.environment);
-  let lastBiomeTick = 0;
-  const tickBiomeBackdrop = (now) => {
+  // Mobile Lite Mode: keep biome backdrop crisp & static (0 CPU redraws/sec on phones); PC runs smooth 20 FPS
+  if (window.innerWidth > 900) {
+    let lastBiomeTick = 0;
+    const tickBiomeBackdrop = (now) => {
+      requestAnimationFrame(tickBiomeBackdrop);
+      if (document.hidden || drag.active) return;
+      if (now - lastBiomeTick < 50) return;
+      const dtSec = lastBiomeTick ? Math.min((now - lastBiomeTick) / 1000, 0.1) : 0.05;
+      lastBiomeTick = now;
+      biomeBackdropTime += dtSec;
+      drawActiveBiomeFrame(state.environment);
+    };
     requestAnimationFrame(tickBiomeBackdrop);
-    if (document.hidden || drag.active) return;
-    const intervalMs = window.innerWidth <= 900 ? 240 : 50; // 20 FPS on PC, battery-friendly 4 FPS on mobile
-    if (now - lastBiomeTick < intervalMs) return;
-    const dtSec = lastBiomeTick ? Math.min((now - lastBiomeTick) / 1000, 0.25) : 0.05;
-    lastBiomeTick = now;
-    biomeBackdropTime += dtSec;
-    drawActiveBiomeFrame(state.environment);
-  };
-  requestAnimationFrame(tickBiomeBackdrop);
+  }
 }
 
 function setGlint(enabled) {

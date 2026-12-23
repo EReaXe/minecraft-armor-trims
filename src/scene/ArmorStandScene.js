@@ -105,9 +105,12 @@ export class ArmorStandScene {
     this.renderer.shadowMap.enabled = !this.isMobile;
     if (!this.isMobile) {
       this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      this.renderer.toneMappingExposure = 1.14;
+    } else {
+      // Mobile Lite Mode: skip filmic tone-mapping fragment math on entry-level mobile GPUs
+      this.renderer.toneMapping = THREE.NoToneMapping;
     }
-    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.14;
     this.container.appendChild(this.renderer.domElement);
   }
 
@@ -470,11 +473,13 @@ export class ArmorStandScene {
 
     this.ambientParticles = new THREE.Points(geo, mat);
     this.ambientParticleSpeeds = speeds;
+    this.ambientParticles.visible = !this.isMobile; // Mobile Lite Mode: skip 3D particle buffer updates
     this.scene.add(this.ambientParticles);
   }
 
   // Spawn celebratory sparkle burst at the target armor slot!
   spawnSlotBurst(slot, colorHex = '#8cfcf2') {
+    if (this.isMobile) return; // Mobile Lite Mode: skip 3D burst cubes
     const yMap = { helmet: 27, chestplate: 18, leggings: 9.5, boots: 3.5 };
     const originY = (yMap[slot] || 16) * PX;
     const count = 18;
@@ -1088,9 +1093,14 @@ export class ArmorStandScene {
     }
   }
 
-  _animate() {
-    requestAnimationFrame(() => this._animate());
+  _animate(now = 0) {
+    requestAnimationFrame((t) => this._animate(t));
     if (document.hidden) return;
+    // Mobile Lite Mode: cap 3D loop to smooth 30 FPS to cut GPU & battery load in half
+    if (this.isMobile) {
+      if (this._lastMobileFrame && now - this._lastMobileFrame < 32) return;
+      this._lastMobileFrame = now;
+    }
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.getElapsedTime();
 
@@ -1152,15 +1162,17 @@ export class ArmorStandScene {
       box.fillMat.opacity = 0.12 + Math.sin(elapsed * 7) * 0.05;
     }
 
-    // Floating forge embers / dust
-    const posAttr = this.ambientParticles.geometry.attributes.position;
-    for (let i = 0; i < posAttr.count; i++) {
-      let y = posAttr.getY(i) + this.ambientParticleSpeeds[i] * dt;
-      if (y > 2.9) y = 0.05;
-      posAttr.setY(i, y);
+    // Floating forge embers / dust (desktop only — skipped in Mobile Lite Mode)
+    if (!this.isMobile && this.ambientParticles.visible) {
+      const posAttr = this.ambientParticles.geometry.attributes.position;
+      for (let i = 0; i < posAttr.count; i++) {
+        let y = posAttr.getY(i) + this.ambientParticleSpeeds[i] * dt;
+        if (y > 2.9) y = 0.05;
+        posAttr.setY(i, y);
+      }
+      posAttr.needsUpdate = true;
+      this.ambientParticles.rotation.y = elapsed * 0.04;
     }
-    posAttr.needsUpdate = true;
-    this.ambientParticles.rotation.y = elapsed * 0.04;
 
     // Pedestal subtle pulse
     this.pedestalRing.material.opacity = 0.22 + Math.sin(elapsed * 2.2) * 0.08;

@@ -2772,6 +2772,26 @@ img {
     display: none;
   }
 
+  /* Mobile Lite Mode: disable expensive CSS shadows, glint animations & crossfade layers */
+  .biome-backdrop {
+    transition: none;
+    will-change: auto;
+  }
+  .brand-chip,
+  .equipped-hud,
+  .icon-btn,
+  .action-btn,
+  .mc-slot,
+  .trim-card,
+  .mineral-btn,
+  .toast.mc-advancement-toast {
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .hud-item-glint {
+    animation: none !important;
+  }
+
   /* Horizontal swipeable 7-biome switcher on narrow mobile screens */
   #env-switcher {
     max-width: calc(100vw - 148px);
