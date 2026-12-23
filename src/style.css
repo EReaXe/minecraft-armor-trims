@@ -1852,17 +1852,20 @@ img {
 }
 
 .tut-vis-card-preview {
-  padding: 8px;
+  padding: 10px;
+  min-height: 0;
   background: rgba(10, 9, 16, 0.92);
 }
 
 .tut-card-preview-img {
-  width: 100%;
-  max-height: 210px;
-  object-fit: contain;
-  border-radius: 7px;
-  border: 1px solid rgba(62, 227, 220, 0.35);
-  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 270px;
+  border-radius: 8px;
+  border: 1.5px solid rgba(62, 227, 220, 0.42);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.68);
   image-rendering: auto;
 }
 
@@ -2679,6 +2682,10 @@ img {
   .tut-visual-stage {
     min-height: 98px;
     padding: 10px;
+  }
+
+  .tut-card-preview-img {
+    max-height: 155px;
   }
 
   .tut-sprite {
