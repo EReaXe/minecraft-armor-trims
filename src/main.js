@@ -1,4 +1,3 @@
-import './style.css';
 import {
   CONTACT_INFO,
   ARMOR_SLOTS,
@@ -1770,13 +1769,16 @@ window.addEventListener('keydown', (e) => {
 // Shared tools panel and mobile search
 const mobileMoreBtn = document.getElementById('btn-mobile-more');
 const topbarExtraTools = document.getElementById('topbar-extra-tools');
-const compactToolbar = window.matchMedia('(max-width: 540px)');
+const compactToolbar = window.matchMedia('(max-width: 580px), (max-width: 900px) and (max-height: 540px), (min-width: 901px) and (max-width: 1100px)');
 function positionSceneControls() {
   const glint = document.getElementById('btn-glint');
+  const feedback = document.getElementById('btn-feedback');
   if (compactToolbar.matches) {
     topbarExtraTools.prepend(poseSelectEl, glint);
+    topbarExtraTools.append(feedback);
   } else {
     document.getElementById('btn-focus-mode').before(poseSelectEl, glint);
+    document.querySelector('.bottom-left-group').append(feedback);
   }
 }
 compactToolbar.addEventListener('change', positionSceneControls);
@@ -1796,7 +1798,7 @@ mobileMoreBtn.addEventListener('click', () => {
 document.addEventListener('click', (e) => {
   if (mobileMoreBtn.contains(e.target)) return;
   if (!topbarExtraTools.contains(e.target) ||
-      e.target.closest('#btn-share-code, #btn-command, #btn-help, .png-opt-btn')) {
+      e.target.closest('#btn-share-code, #btn-command, #btn-help, #btn-feedback, .png-opt-btn')) {
     setToolsOpen(false);
   }
 });
