@@ -558,7 +558,7 @@ export async function buildBackAccessoryGroup(capeId = 'none', elytraEnabled = f
   capeMesh.position.set(0, -8 * PX, -0.6 * PX);
   capeMesh.castShadow = true;
   capeMesh.receiveShadow = true;
-  group.rotation.x = 0.14;
+  group.rotation.x = 0.21;
   group.add(capeMesh);
   return group;
 }

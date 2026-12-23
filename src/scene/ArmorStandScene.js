@@ -358,9 +358,10 @@ export class ArmorStandScene {
     this.rightHandHolder.position.set(0, -9.2 * PX, 1.35 * PX);
     this.rightArmPivot.add(this.rightHandHolder);
 
+    // Positioned cleanly outside armored sleeves with back handle gripping forearm
     this.leftHandHolder = new THREE.Group();
-    this.leftHandHolder.position.set(2.1 * PX, -7.0 * PX, 1.9 * PX);
-    this.leftHandHolder.rotation.set(0, 0.35, 0);
+    this.leftHandHolder.position.set(2.55 * PX, -8.3 * PX, 3.2 * PX);
+    this.leftHandHolder.rotation.set(0, 0.32, 0);
     this.leftArmPivot.add(this.leftHandHolder);
   }
 
@@ -615,6 +616,7 @@ export class ArmorStandScene {
       this._attachArmorMesh(this.armorHolders.bootsRight, 5.05, 5.6, 5.05, -8.2, bootMats, 'boots');
     }
     this._rebuildGlintList();
+    this._updateBackHolderDepth();
   }
 
   // Update a single armor slot using official 2026 vanilla textures (with instant procedural fallback)
@@ -624,6 +626,7 @@ export class ArmorStandScene {
     if (!pieceConfig) {
       this._clearSlotHolders(slot);
       this._rebuildGlintList();
+      this._updateBackHolderDepth();
       return;
     }
 
@@ -696,6 +699,7 @@ export class ArmorStandScene {
           );
         }
         this._rebuildGlintList();
+        this._updateBackHolderDepth();
       })
       .catch(() => {
         if (this.slotRequestToken[slot] !== token) return;
@@ -747,6 +751,18 @@ export class ArmorStandScene {
     addPart(this.playerHolders.rightLeg, 4, 12, 4, 0, -6.0, base.rightLeg, overlay.rightLeg, 0.42);
   }
 
+  _updateBackHolderDepth() {
+    if (!this.backHolder) return;
+    const hasChest = this.armorHolders.chestplateTorso.children.length > 0;
+    if (hasChest) {
+      this.backHolder.position.z = -2.85 * PX;
+    } else if (this.modelMode === 'player') {
+      this.backHolder.position.z = -2.25 * PX;
+    } else {
+      this.backHolder.position.z = -1.35 * PX;
+    }
+  }
+
   _applyModelModeVisibility() {
     const isPlayer = this.modelMode === 'player';
     this.standOnlyMeshes.forEach((m) => {
@@ -755,6 +771,7 @@ export class ArmorStandScene {
     Object.values(this.playerHolders).forEach((h) => {
       h.visible = isPlayer;
     });
+    this._updateBackHolderDepth();
   }
 
   setModelMode(mode) {
@@ -827,6 +844,7 @@ export class ArmorStandScene {
 
         this.backHolder.add(acc);
         this._rebuildGlintList();
+        this._updateBackHolderDepth();
       })
       .catch(() => {});
   }
