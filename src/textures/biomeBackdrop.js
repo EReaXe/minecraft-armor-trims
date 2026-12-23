@@ -603,11 +603,15 @@ function renderLushCaves(ctx, time) {
     px(ctx, dir > 0 ? hx + 4 : hx + 1, y + 1, 1, 1, '#1c1024');
   };
 
-  // Adult Pink Lucy Axolotl + its tiny Baby following behind in the left clay pool!
+  // Adult Pink Lucy Axolotl swimming in the left clay pool
   const pinkX = 118 + Math.round(Math.sin(time * 0.32) * 10);
   const pinkDir = Math.cos(time * 0.32) >= 0 ? 1 : -1;
   drawAxolotl(pinkX, groundY - 3, pinkDir, false, '#f9b8d4', '#ffe3f0', '#e85d9c', '#f59dc4');
-  drawAxolotl(pinkX - pinkDir * 15, groundY - 2, pinkDir, true, '#ffe066', '#fff3b8', '#f59e1d', '#ffd147');
+
+  // Tiny Baby Golden Axolotl swimming separately in the right clay pool!
+  const babyX = 204 + Math.round(Math.sin(time * 0.38 + 2.1) * 10);
+  const babyDir = Math.cos(time * 0.38 + 2.1) >= 0 ? 1 : -1;
+  drawAxolotl(babyX, groundY - 2, babyDir, true, '#ffe066', '#fff3b8', '#f59e1d', '#ffd147');
 }
 
 // =========================================================
