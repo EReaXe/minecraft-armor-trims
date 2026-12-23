@@ -3387,3 +3387,28 @@ img {
   .panel-left { overflow-y: auto; }
   .inventory-scroll { min-height: 125px; }
 }
+
+/* Dialogs are siblings of the studio and need their own scale. */
+.modal-card {
+  width: min(100%, 740px);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.feedback-card { width: min(100%, 570px); }
+.code-modal-card { width: min(100%, 630px); }
+.tutorial-card { width: min(100%, 660px); }
+.modal-card .modal-head h3 { font-size: 18px; }
+.modal-card :is(.contact-val, .modal-desc, .tutorial-slide p, .design-code-pill) { font-size: 14px; }
+.modal-card :is(.contact-label, .mc-badge, .cost-chip, .cmd-ver-label, .legal-meta) { font-size: 12px; }
+.modal-card :is(.legal-tr, .legal-en, .action-btn, .command-box) { font-size: 13px; }
+.modal-card .command-box { max-height: min(26dvh, 240px); }
+.modal-card .mode-toggle { flex-wrap: wrap; }
+.modal-card .mode-toggle button { flex: 1 1 auto; }
+.modal-card .legal-meta { color: #bcb9d1; }
+html[lang="tr"] .legal-en, html[lang="en"] .legal-tr { display: none; }
+@media (min-width: 1100px) and (min-height: 680px) {
+  .modal-card {
+    zoom: clamp(1, min(tan(atan2(100vw, 1440px)), tan(atan2(100vh, 680px))), 1.5);
+  }
+  .modal-card .skin-input { font-size: 14px; }
+}

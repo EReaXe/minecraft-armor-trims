@@ -72,6 +72,14 @@ const state = {
   focusMode: false,
 };
 
+function localized(tr, en) {
+  return state.lang === 'en' ? en : tr;
+}
+
+function itemName(item) {
+  return localized(item.name, item.en);
+}
+
 function t(key) {
   return TRANSLATIONS[state.lang]?.[key] ?? TRANSLATIONS.tr[key] ?? key;
 }
@@ -125,7 +133,7 @@ function restoreSnapshot(snapStr) {
     if (snap.activeDye) {
       state.activeDye = snap.activeDye;
       const foundDye = LEATHER_DYES.find((d) => d.hex.toLowerCase() === snap.activeDye.toLowerCase());
-      activeDyeNameEl.textContent = foundDye ? foundDye.name : 'Özel';
+      activeDyeNameEl.textContent = foundDye ? itemName(foundDye) : localized('Özel', 'Custom');
       renderLeatherDyes();
     }
     if (snap.environment) setEnvironment(snap.environment);
@@ -154,7 +162,7 @@ function performUndo() {
   const prev = undoStack.pop();
   restoreSnapshot(prev);
   soundEngine.playUnequip();
-  showToast('Geri alındı (Ctrl+Z)', '#9b99b2');
+  showToast(localized('Geri alındı (Ctrl+Z)', 'Undone (Ctrl+Z)'), '#9b99b2');
 }
 
 function performRedo() {
@@ -163,7 +171,7 @@ function performRedo() {
   const next = redoStack.pop();
   restoreSnapshot(next);
   soundEngine.playClick();
-  showToast('İleri alındı (Ctrl+Y)', '#3ee3dc');
+  showToast(localized('İleri alındı (Ctrl+Y)', 'Redone (Ctrl+Y)'), '#3ee3dc');
 }
 
 // Drag controller state
@@ -208,12 +216,12 @@ function showTrimTooltip(pat, clientX, clientY) {
     mcTooltipEl.classList.add('hidden');
     return;
   }
-  const titleText = state.lang === 'en' ? `${pat.en} (${pat.name})` : `${pat.name} (${pat.en})`;
+  const titleText = itemName(pat);
   mcTooltipEl.innerHTML = `
     <div class="mc-tt-title rarity-${pat.rarity || 'common'}">${titleText}</div>
     <div class="mc-tt-sub">📍 ${state.lang === 'en' ? pat.originEn : pat.origin}</div>
-    <div class="mc-tt-loc"><strong>${t('ttWhere')}</strong> ${pat.where}</div>
-    <div class="mc-tt-dupe">${t('ttDupe')} ${pat.dupe}</div>
+    <div class="mc-tt-loc"><strong>${t('ttWhere')}</strong> ${localized(pat.where, pat.whereEn)}</div>
+    <div class="mc-tt-dupe">${t('ttDupe')} ${localized(pat.dupe, pat.dupeEn)}</div>
   `;
   mcTooltipEl.classList.remove('hidden');
 
@@ -293,7 +301,7 @@ function equipArmorPiece(slot, materialId, options = {}) {
 
   if (!silent) {
     soundEngine.playEquip(materialId);
-    showToast(`${mat.name} ${getSlotMeta(slot).name} kuşanıldı!`, piece.dye || mat.light);
+    showToast(localized(`${mat.name} ${getSlotMeta(slot).name} kuşanıldı!`, `Equipped ${mat.en} ${getSlotMeta(slot).en}!`), piece.dye || mat.light);
   }
   refreshUI();
 }
@@ -306,7 +314,7 @@ function equipFullSet(materialId) {
     equipArmorPiece(slot, materialId, { preserveTrim: true, silent: true, skipUndo: true });
   });
   soundEngine.playEquip(materialId);
-  showToast(`${mat.name} tam zırh seti kuşanıldı!`, mat.light);
+  showToast(localized(`${mat.name} tam zırh seti kuşanıldı!`, `Equipped the full ${mat.en} set!`), mat.light);
 }
 
 function unequipSlot(slot) {
@@ -322,7 +330,7 @@ function applyTrimToSlot(slot, patternId, mineralId, silent = false) {
   const piece = state.equipped[slot];
   if (!piece) {
     if (!silent) {
-      showToast(`Önce ${getSlotMeta(slot).name} yuvasına bir zırh yerleştir!`, '#f5b942');
+      showToast(localized(`Önce ${getSlotMeta(slot).name} yuvasına bir zırh yerleştir!`, `Equip armor in the ${getSlotMeta(slot).en} slot first.`), '#f5b942');
     }
     return false;
   }
@@ -336,7 +344,7 @@ function applyTrimToSlot(slot, patternId, mineralId, silent = false) {
   if (!silent) {
     soundEngine.playTrimApply();
     showToast(
-      `${getSlotMeta(slot).name}: ${getPattern(patternId).name} (${mineral.name}) uygulandı!`,
+      localized(`${getSlotMeta(slot).name}: ${getPattern(patternId).name} (${mineral.name}) uygulandı!`, `Applied ${getPattern(patternId).en} (${mineral.en}) to ${getSlotMeta(slot).en}.`),
       mineral.uiColor
     );
   }
@@ -347,7 +355,7 @@ function applyTrimToSlot(slot, patternId, mineralId, silent = false) {
 function applyTrimToAllEquipped(patternId, mineralId) {
   const equippedSlots = ARMOR_SLOTS.map((s) => s.id).filter((id) => !!state.equipped[id]);
   if (equippedSlots.length === 0) {
-    showToast('Süsleme uygulamak için önce en az bir zırh kuşan!', '#f5b942');
+    showToast(localized('Süsleme uygulamak için önce en az bir zırh kuşan!', 'Equip armor before applying a trim.'), '#f5b942');
     return;
   }
   pushUndoSnapshot();
@@ -355,7 +363,7 @@ function applyTrimToAllEquipped(patternId, mineralId) {
   const mineral = getMineral(mineralId);
   soundEngine.playTrimApply();
   showToast(
-    `Tüm sete "${getPattern(patternId).name}" (${mineral.name}) işlendi!`,
+    localized(`Tüm sete "${getPattern(patternId).name}" (${mineral.name}) işlendi!`, `Applied ${getPattern(patternId).en} (${mineral.en}) to the whole set!`),
     mineral.uiColor
   );
 }
@@ -363,7 +371,7 @@ function applyTrimToAllEquipped(patternId, mineralId) {
 function recolorTrimOnSlot(slot, mineralId) {
   const piece = state.equipped[slot];
   if (!piece) {
-    showToast(`Önce ${getSlotMeta(slot).name} yuvasına zırh koy!`, '#f5b942');
+    showToast(localized(`Önce ${getSlotMeta(slot).name} yuvasına zırh koy!`, `Equip armor in the ${getSlotMeta(slot).en} slot first.`), '#f5b942');
     return;
   }
   const patternToUse = piece.trim ? piece.trim.pattern : state.activeTrimPattern;
@@ -377,13 +385,13 @@ function removeTrimFromSlot(slot) {
   piece.trim = null;
   scene.setArmorSlot(slot, piece, true);
   soundEngine.playUnequip();
-  showToast(`${getSlotMeta(slot).name} süslemesi kaldırıldı.`, '#9b99b2');
+  showToast(localized(`${getSlotMeta(slot).name} süslemesi kaldırıldı.`, `Removed trim from ${getSlotMeta(slot).en}.`), '#9b99b2');
   refreshUI();
 }
 
 function applyPreset(preset) {
   pushUndoSnapshot();
-  state.currentBuildLabel = preset.name;
+  state.currentBuildLabel = itemName(preset);
   let presetDye = null;
   ARMOR_SLOTS.forEach(({ id }) => {
     const cfg = preset.armor[id];
@@ -407,7 +415,7 @@ function applyPreset(preset) {
   if (presetDye) {
     state.activeDye = presetDye;
     const foundDye = LEATHER_DYES.find((d) => d.hex.toLowerCase() === presetDye.toLowerCase());
-    activeDyeNameEl.textContent = foundDye ? foundDye.name : 'Özel';
+    activeDyeNameEl.textContent = foundDye ? itemName(foundDye) : localized('Özel', 'Custom');
     renderLeatherDyes();
   }
 
@@ -419,7 +427,7 @@ function applyPreset(preset) {
   }
   setGlint(!!preset.glint);
   soundEngine.playTrimApply();
-  showToast(`"${preset.name}" efsane seti yüklendi!`, '#f5b942');
+  showToast(localized(`"${itemName(preset)}" efsane seti yüklendi!`, `Loaded preset “${preset.en}”.`), '#f5b942');
   refreshUI();
 }
 
@@ -452,7 +460,7 @@ function randomizeDesign() {
 
   soundEngine.playTrimApply();
   showToast(
-    `Rastgele: ${ARMOR_MATERIALS[baseMat].name} + ${pattern.name} (${mineral.name})`,
+    localized(`Rastgele: ${ARMOR_MATERIALS[baseMat].name} + ${pattern.name} (${mineral.name})`, `Random: ${ARMOR_MATERIALS[baseMat].en} + ${pattern.en} (${mineral.en})`),
     mineral.uiColor
   );
   renderMinerals();
@@ -469,7 +477,7 @@ function clearAllArmor() {
   });
   setAccessories('none', 'none', 'none', false);
   soundEngine.playUnequip();
-  showToast('Zırh standı temizlendi.', '#9b99b2');
+  showToast(localized('Zırh standı temizlendi.', 'Armor stand cleared.'), '#9b99b2');
   refreshUI();
 }
 
@@ -634,10 +642,10 @@ function renderLeatherDyes() {
     const sw = document.createElement('button');
     sw.className = 'dye-swatch' + (state.activeDye === d.hex ? ' active' : '');
     sw.style.background = d.hex;
-    sw.title = `Deri Boyası: ${d.name}`;
+    sw.title = `${t('leatherDye')}: ${itemName(d)}`;
     sw.addEventListener('click', () => {
       state.activeDye = d.hex;
-      activeDyeNameEl.textContent = d.name;
+      activeDyeNameEl.textContent = itemName(d);
       soundEngine.playDye();
       // Also update any currently equipped leather pieces
       let updated = false;
@@ -648,7 +656,7 @@ function renderLeatherDyes() {
           updated = true;
         }
       });
-      if (updated) showToast(`Deri zırhlar ${d.name} rengine boyandı!`, d.hex);
+      if (updated) showToast(localized(`Deri zırhlar ${d.name} rengine boyandı!`, `Leather armor dyed ${d.en}.`), d.hex);
       renderLeatherDyes();
       renderArmorInventory();
       renderEquippedHUD();
@@ -674,14 +682,14 @@ function renderEquippedHUD() {
       const iconUrl =
         piece.material === 'leather' ? fallbackUrl : getVanillaArmorIconUrl(slotObj.id, piece.material);
       const trimInfo = piece.trim
-        ? ` • Süsleme: ${getPattern(piece.trim.pattern).name} (${getMineral(piece.trim.material).name})`
+        ? ` • ${localized('Süsleme','Trim')}: ${itemName(getPattern(piece.trim.pattern))} (${itemName(getMineral(piece.trim.material))})`
         : '';
-      el.title = `${mat.name} ${slotObj.name}${trimInfo}`;
+      el.title = `${itemName(mat)} ${itemName(slotObj)}${trimInfo}`;
 
       const hudImg = document.createElement('img');
       hudImg.className = 'hud-item-icon';
       hudImg.src = iconUrl;
-      hudImg.alt = slotObj.name;
+      hudImg.alt = itemName(slotObj);
       el.style.setProperty('--hud-icon-mask', `url("${iconUrl}")`);
       hudImg.onerror = () => {
         hudImg.src = fallbackUrl;
@@ -713,7 +721,7 @@ function renderEquippedHUD() {
         const clearTrimBtn = document.createElement('button');
         clearTrimBtn.className = 'hud-clear-trim-btn';
         clearTrimBtn.textContent = '✦';
-        clearTrimBtn.title = 'Süslemeyi kaldır';
+        clearTrimBtn.title = localized('Süslemeyi kaldır', 'Remove trim');
         clearTrimBtn.addEventListener('click', (ev) => {
           ev.stopPropagation();
           removeTrimFromSlot(slotObj.id);
@@ -728,7 +736,7 @@ function renderEquippedHUD() {
       const removeBtn = document.createElement('button');
       removeBtn.className = 'hud-remove-btn';
       removeBtn.textContent = '×';
-      removeBtn.title = 'Zırhı çıkar';
+      removeBtn.title = localized('Zırhı çıkar', 'Unequip');
       removeBtn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         unequipSlot(slotObj.id);
@@ -796,11 +804,11 @@ function renderMinerals() {
     btn.style.setProperty('--mineral-glow', m.uiColor);
     const fallbackUrl = getMineralIcon(m.id);
     const iconUrl = getVanillaMineralIconUrl(m.id);
-    btn.title = `${m.name} (${m.en}) — Seçmek için tıkla veya zırha sürükle`;
+    btn.title = `${itemName(m)} — ${t('mineralHint')}`;
 
     const img = document.createElement('img');
     img.src = iconUrl;
-    img.alt = m.name;
+    img.alt = itemName(m);
     img.onerror = () => { img.src = fallbackUrl; };
     btn.appendChild(img);
 
@@ -814,7 +822,7 @@ function renderMinerals() {
       type: 'mineral',
       mineral: m.id,
       icon: iconUrl,
-      label: `${m.name} Madeni`,
+      label: `${itemName(m)}`,
     });
 
     mineralGridEl.appendChild(btn);
@@ -904,8 +912,8 @@ function renderPresets() {
     const btn = document.createElement('button');
     btn.className = 'preset-btn';
     btn.innerHTML = `
-      <span class="preset-title">${preset.name}</span>
-      <span class="preset-sub">${preset.desc}</span>
+      <span class="preset-title">${itemName(preset)}</span>
+      <span class="preset-sub">${localized(preset.desc, preset.descEn)}</span>
     `;
     btn.addEventListener('click', () => applyPreset(preset));
     presetsGridEl.appendChild(btn);
@@ -1014,7 +1022,7 @@ function attachDraggable(el, payload) {
         if (trimmed.length > 0) {
           trimmed.forEach((slot) => applyTrimToSlot(slot, state.equipped[slot].trim.pattern, payload.mineral, true));
           soundEngine.playTrimApply();
-          showToast(`Tüm süslemeler ${getMineral(payload.mineral).name} rengine çevrildi!`, getMineral(payload.mineral).uiColor);
+          showToast(localized(`Tüm süslemeler ${getMineral(payload.mineral).name} rengine çevrildi!`, `All trims now use ${getMineral(payload.mineral).en}.`), getMineral(payload.mineral).uiColor);
         }
       }
     } else if (payload.type === 'trim') {
@@ -1028,7 +1036,7 @@ function attachDraggable(el, payload) {
         applyTrimToSlot(eq[0], payload.pattern, state.activeMineral);
       } else {
         showToast(
-          `"${getPattern(payload.pattern).name}" seçildi — uygulamak için soldaki zırh parçasına tıkla!`,
+          localized(`"${getPattern(payload.pattern).name}" seçildi — uygulamak için soldaki zırh parçasına tıkla!`, `${getPattern(payload.pattern).en} selected. Choose an equipped piece to apply it.`),
           getMineral(state.activeMineral).uiColor
         );
       }
@@ -1059,7 +1067,7 @@ function updateDragVisuals(clientX, clientY) {
     if (hudSlot === p.slot || hit.insideViewport) {
       scene.setHighlightSlot(p.slot, highlightColor);
       drag.hoveredSlot = p.slot;
-      dropBannerEl.textContent = `Standın ${getSlotMeta(p.slot).name} kısmına "${p.label}" bırak`;
+      dropBannerEl.textContent = localized(`Standın ${getSlotMeta(p.slot).name} kısmına "${p.label}" bırak`, `Drop ${p.label} on the ${getSlotMeta(p.slot).en} slot`);
       dropBannerEl.style.borderColor = highlightColor;
       dropBannerEl.classList.remove('hidden');
     } else {
@@ -1079,17 +1087,17 @@ function updateDragVisuals(clientX, clientY) {
       scene.setHighlightSlot(targetSlot, minColor);
       const hasArmor = !!state.equipped[targetSlot];
       if (!hasArmor) {
-        dropBannerEl.textContent = `⚠ ${getSlotMeta(targetSlot).name} yuvasında henüz zırh yok!`;
+        dropBannerEl.textContent = localized(`⚠ ${getSlotMeta(targetSlot).name} yuvasında henüz zırh yok!`, `⚠ Empty slot: ${getSlotMeta(targetSlot).en}`);
         dropBannerEl.style.borderColor = '#f5b942';
       } else if (p.type === 'trim') {
         const scopeTxt =
           state.trimDropMode === 'all'
-            ? 'TÜM SETE'
-            : `${getSlotMeta(targetSlot).name} üzerine`;
-        dropBannerEl.textContent = `✦ ${scopeTxt} "${getPattern(p.pattern).name}" (${getMineral(p.mineral).name}) uygula`;
+            ? localized('TÜM SETE', 'Full set')
+            : localized(`${getSlotMeta(targetSlot).name} üzerine`, `${getSlotMeta(targetSlot).en}`);
+        dropBannerEl.textContent = localized(`✦ ${scopeTxt} "${getPattern(p.pattern).name}" (${getMineral(p.mineral).name}) uygula`, `✦ ${scopeTxt}: apply ${getPattern(p.pattern).en} (${getMineral(p.mineral).en})`);
         dropBannerEl.style.borderColor = minColor;
       } else {
-        dropBannerEl.textContent = `◆ ${getSlotMeta(targetSlot).name} süslemesini ${getMineral(p.mineral).name} rengine boya`;
+        dropBannerEl.textContent = localized(`◆ ${getSlotMeta(targetSlot).name} süslemesini ${getMineral(p.mineral).name} rengine boya`, `◆ Recolor ${getSlotMeta(targetSlot).en} trim with ${getMineral(p.mineral).en}`);
         dropBannerEl.style.borderColor = minColor;
       }
       dropBannerEl.classList.remove('hidden');
@@ -1097,8 +1105,8 @@ function updateDragVisuals(clientX, clientY) {
       scene.setHighlightSlot(null);
       dropBannerEl.textContent =
         p.type === 'trim'
-          ? `Zırhın istediğin parçasına (Miğfer / Göğüslük / Pantolon / Bot) bırak`
-          : `Rengini değiştirmek istediğin zırh parçasının üstüne bırak`;
+          ? localized(`Zırhın istediğin parçasına (Miğfer / Göğüslük / Pantolon / Bot) bırak`, `Drop on a helmet, chestplate, leggings or boots`)
+          : localized(`Rengini değiştirmek istediğin zırh parçasının üstüne bırak`, `Drop on the armor piece to recolor`);
       dropBannerEl.style.borderColor = minColor;
       dropBannerEl.classList.remove('hidden');
     } else {
@@ -1161,7 +1169,7 @@ window.addEventListener('pointerup', (e) => {
         if (trimmed.length > 0) {
           trimmed.forEach((slot) => applyTrimToSlot(slot, state.equipped[slot].trim.pattern, p.mineral, true));
           soundEngine.playTrimApply();
-          showToast(`Tüm süslemeler ${getMineral(p.mineral).name} rengine çevrildi!`, getMineral(p.mineral).uiColor);
+          showToast(localized(`Tüm süslemeler ${getMineral(p.mineral).name} rengine çevrildi!`, `All trims now use ${getMineral(p.mineral).en}.`), getMineral(p.mineral).uiColor);
         }
       }
     } else if (p.type === 'trim') {
@@ -1175,7 +1183,7 @@ window.addEventListener('pointerup', (e) => {
         applyTrimToSlot(eq[0], p.pattern, state.activeMineral);
       } else {
         showToast(
-          `"${getPattern(p.pattern).name}" seçildi — zırha sürükle veya soldaki parçaya tıkla!`,
+          localized(`"${getPattern(p.pattern).name}" seçildi — zırha sürükle veya soldaki parçaya tıkla!`, `${getPattern(p.pattern).en} selected. Choose an equipped piece to apply it.`),
           getMineral(state.activeMineral).uiColor
         );
       }
@@ -1204,7 +1212,7 @@ window.addEventListener('pointerup', (e) => {
       } else if (eq.length > 1) {
         applyTrimToAllEquipped(p.pattern, p.mineral);
       } else {
-        showToast('Önce zırh standına bir zırh yerleştir!', '#f5b942');
+        showToast(localized('Önce zırh standına bir zırh yerleştir!', 'Equip an armor piece first.'), '#f5b942');
       }
     }
   } else if (p.type === 'mineral') {
@@ -1219,7 +1227,7 @@ window.addEventListener('pointerup', (e) => {
       if (trimmed.length > 0) {
         trimmed.forEach((slot) => applyTrimToSlot(slot, state.equipped[slot].trim.pattern, p.mineral, true));
         soundEngine.playTrimApply();
-        showToast(`Tüm süslemeler ${getMineral(p.mineral).name} rengine çevrildi!`, getMineral(p.mineral).uiColor);
+        showToast(localized(`Tüm süslemeler ${getMineral(p.mineral).name} rengine çevrildi!`, `All trims now use ${getMineral(p.mineral).en}.`), getMineral(p.mineral).uiColor);
       }
     }
   }
@@ -1324,34 +1332,34 @@ function renderSurvivalCost() {
     const qty = slotIngotCost[id];
 
     if (piece.material === 'netherite') {
-      baseCounts['Elmas (Taban)'] = (baseCounts['Elmas (Taban)'] || 0) + qty;
+      baseCounts[localized('Elmas (Taban)', 'Diamond (base)')] = (baseCounts[localized('Elmas (Taban)', 'Diamond (base)')] || 0) + qty;
       netheritePieces++;
     } else if (piece.material === 'chainmail') {
-      baseCounts['Zincir Parça (Ticaret/Drop)'] = (baseCounts['Zincir Parça (Ticaret/Drop)'] || 0) + 1;
+      baseCounts[localized('Zincir parça (ticaret veya ganimet)', 'Chainmail piece (trade or loot)')] = (baseCounts[localized('Zincir parça (ticaret veya ganimet)', 'Chainmail piece (trade or loot)')] || 0) + 1;
     } else if (piece.material === 'turtle') {
-      baseCounts['Kaplumbağa Pulu'] = (baseCounts['Kaplumbağa Pulu'] || 0) + 5;
+      baseCounts[localized('Kaplumbağa Pulu', 'Turtle Scute')] = (baseCounts[localized('Kaplumbağa Pulu', 'Turtle Scute')] || 0) + 5;
     } else {
       const labelMap = {
-        leather: 'Deri',
-        copper: 'Bakır Külçesi',
-        iron: 'Demir Külçesi',
-        gold: 'Altın Külçesi',
-        diamond: 'Elmas',
+        leather: localized('Deri', 'Leather'),
+        copper: localized('Bakır Külçesi', 'Copper Ingot'),
+        iron: localized('Demir Külçesi', 'Iron Ingot'),
+        gold: localized('Altın Külçesi', 'Gold Ingot'),
+        diamond: localized('Elmas', 'Diamond'),
       };
       const lbl = labelMap[piece.material] || piece.material;
       baseCounts[lbl] = (baseCounts[lbl] || 0) + qty;
     }
 
     if (piece.trim) {
-      const minName = getMineral(piece.trim.material).name;
+      const minName = itemName(getMineral(piece.trim.material));
       trimMineralCounts[minName] = (trimMineralCounts[minName] || 0) + 1;
-      const patName = getPattern(piece.trim.pattern).name;
+      const patName = itemName(getPattern(piece.trim.pattern));
       trimPatternCounts[patName] = (trimPatternCounts[patName] || 0) + 1;
     }
   });
 
   if (totalPieces === 0 && state.mainhandWeapon === 'none' && state.offhandShield === 'none' && state.backAccessory === 'none' && !state.elytraEnabled) {
-    costListEl.innerHTML = '<span class="cost-chip">Henüz zırh veya aksesuar kuşanılmadı.</span>';
+    costListEl.innerHTML = `<span class="cost-chip">${localized("Henüz zırh veya aksesuar kuşanılmadı.", "No armor or gear equipped.")}</span>`;
     return;
   }
 
@@ -1361,36 +1369,36 @@ function renderSurvivalCost() {
   });
 
   if (netheritePieces > 0) {
-    chips.push(`<span class="cost-chip gold">${netheritePieces}× Netherit Külçesi</span>`);
+    chips.push(`<span class="cost-chip gold">${netheritePieces}× ${localized('Netherit Külçesi', 'Netherite Ingot')}</span>`);
     const nethDupes = Math.max(0, netheritePieces - 1) * 7;
     chips.push(
-      `<span class="cost-chip gold">1× Netherit Şablonu${nethDupes > 0 ? ` (+${nethDupes} Elmas çoğaltma)` : ''}</span>`
+      `<span class="cost-chip gold">1× ${localized('Netherit Şablonu', 'Netherite Upgrade Template')}${nethDupes > 0 ? ` (+${nethDupes} ${localized('Elmas çoğaltma', 'diamonds for duplication')})` : ''}</span>`
     );
   }
 
   Object.entries(trimMineralCounts).forEach(([k, v]) => {
-    chips.push(`<span class="cost-chip highlight">${v}× ${k} (Süsleme)</span>`);
+    chips.push(`<span class="cost-chip highlight">${v}× ${k} ${localized('(Süsleme)', '(Trim)')}</span>`);
   });
 
   let dupeDiamonds = 0;
   Object.entries(trimPatternCounts).forEach(([k, v]) => {
     if (v > 1) dupeDiamonds += (v - 1) * 7;
-    chips.push(`<span class="cost-chip highlight">1× ${k} Şablonu${v > 1 ? ` (×${v})` : ''}</span>`);
+    chips.push(`<span class="cost-chip highlight">1× ${k} ${localized('Şablonu', 'Template')}${v > 1 ? ` (×${v})` : ''}</span>`);
   });
 
   if (dupeDiamonds > 0) {
-    chips.push(`<span class="cost-chip gold">💎 +${dupeDiamonds} Elmas (Şablon Çoğaltma)</span>`);
+    chips.push(`<span class="cost-chip gold">💎 +${dupeDiamonds} ${localized('Elmas (Şablon Çoğaltma)', 'Diamonds (template duplication)')}</span>`);
   }
 
   if (state.elytraEnabled) {
-    chips.push('<span class="cost-chip">1× Elitra (End Gemisi)</span>');
+    chips.push(`<span class="cost-chip">1× ${localized('Elitra (End Gemisi)', 'Elytra (End Ship)')}</span>`);
   }
   if (state.mainhandWeapon !== 'none') {
     const w = MAINHAND_WEAPONS.find((m) => m.id === state.mainhandWeapon);
-    if (w) chips.push(`<span class="cost-chip">1× ${w.name}</span>`);
+    if (w) chips.push(`<span class="cost-chip">1× ${itemName(w)}</span>`);
   }
   if (state.offhandShield !== 'none') {
-    chips.push('<span class="cost-chip">1× Kalkan (6 Tahta + 1 Demir)</span>');
+    chips.push(`<span class="cost-chip">1× ${localized('Kalkan (6 Tahta + 1 Demir)', 'Shield (6 planks + 1 iron ingot)')}</span>`);
   }
 
   costListEl.innerHTML = chips.join('');
@@ -1499,6 +1507,15 @@ const btnLang = document.getElementById('btn-lang');
 function applyLanguageUI() {
   const dict = TRANSLATIONS[state.lang];
   document.documentElement.lang = state.lang;
+  for (const attr of ['title', 'aria-label', 'alt']) {
+    document.querySelectorAll(`[data-en-${attr}]`).forEach((el) => {
+      const original = 'data-tr-' + attr;
+      if (!el.hasAttribute(original)) el.setAttribute(original, el.getAttribute(attr));
+      el.setAttribute(attr, el.getAttribute('data-' + state.lang + '-' + attr));
+    });
+  }
+  toastAreaEl.replaceChildren();
+  mcTooltipEl.classList.add('hidden');
   if (btnLang) btnLang.textContent = state.lang.toUpperCase();
   document.getElementById('btn-mobile-more').setAttribute('aria-label', dict.toolsLabel);
   document.getElementById('btn-help').setAttribute('aria-label', dict.guideLabel);
@@ -1590,6 +1607,7 @@ function applyLanguageUI() {
   // Re-render dynamic lists so env/pose/elytra labels sync
   envSwitcherEl.querySelectorAll('.env-pill').forEach((b) => {
     b.textContent = dict.envNames[b.dataset.env] || b.textContent;
+    b.title = dict.sceneLabel + ' · ' + b.textContent;
   });
   Array.from(poseSelectEl.options).forEach((opt) => {
     opt.textContent = `${dict.posePrefix}: ${dict.poseNames[opt.value] || opt.value}`;
@@ -1597,7 +1615,15 @@ function applyLanguageUI() {
   btnElytraToggle.textContent = state.elytraEnabled
     ? (state.backAccessory !== 'none' ? dict.elytraOnCape : dict.elytraOnPlain)
     : dict.elytraOff;
+  populateAccessorySelects();
+  selBackAcc.value = state.backAccessory;
+  selMainhand.value = state.mainhandWeapon;
+  selOffhand.value = state.offhandShield;
   syncSkinChips();
+  renderPresets();
+  renderLeatherDyes();
+  const dye = LEATHER_DYES.find(d => d.hex.toLowerCase() === state.activeDye?.toLowerCase());
+  activeDyeNameEl.textContent = dye ? itemName(dye) : localized('Özel', 'Custom');
   renderMinerals();
   renderTrims();
   renderSavedSlots();
@@ -1606,7 +1632,9 @@ function applyLanguageUI() {
 
 if (btnLang) {
   btnLang.addEventListener('click', () => {
+    const preset = PRESETS.find(p => itemName(p) === state.currentBuildLabel);
     state.lang = state.lang === 'tr' ? 'en' : 'tr';
+    if (preset) state.currentBuildLabel = itemName(preset);
     saveLang(state.lang);
     applyLanguageUI();
     soundEngine.playClick();
@@ -1667,9 +1695,9 @@ const selMainhand = document.getElementById('sel-mainhand');
 const selOffhand = document.getElementById('sel-offhand');
 
 function populateAccessorySelects() {
-  selBackAcc.innerHTML = BACK_ACCESSORIES.map((a) => `<option value="${a.id}">${a.name}</option>`).join('');
-  selMainhand.innerHTML = MAINHAND_WEAPONS.map((w) => `<option value="${w.id}">${w.name}</option>`).join('');
-  selOffhand.innerHTML = OFFHAND_SHIELDS.map((s) => `<option value="${s.id}">${s.name}</option>`).join('');
+  selBackAcc.innerHTML = BACK_ACCESSORIES.map((a) => `<option value="${a.id}">${itemName(a)}</option>`).join('');
+  selMainhand.innerHTML = MAINHAND_WEAPONS.map((w) => `<option value="${w.id}">${itemName(w)}</option>`).join('');
+  selOffhand.innerHTML = OFFHAND_SHIELDS.map((s) => `<option value="${s.id}">${itemName(s)}</option>`).join('');
 }
 
 function setAccessories(capeId, weaponId, shieldId, elytraEnabled = state.elytraEnabled) {
@@ -1682,8 +1710,8 @@ function setAccessories(capeId, weaponId, shieldId, elytraEnabled = state.elytra
   selOffhand.value = shieldId;
   btnElytraToggle.classList.toggle('active', state.elytraEnabled);
   btnElytraToggle.textContent = state.elytraEnabled
-    ? (capeId !== 'none' ? 'Açık (Pelerinli)' : 'Açık (Klasik)')
-    : 'Kapalı';
+    ? (capeId !== 'none' ? t('elytraOnCape') : t('elytraOnPlain'))
+    : t('elytraOff');
   scene.setBackAccessory(capeId, state.elytraEnabled);
   scene.setMainhandWeapon(weaponId);
   scene.setOffhandShield(shieldId);
@@ -1829,10 +1857,10 @@ modalEl.addEventListener('click', (e) => {
 document.getElementById('btn-copy-command').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(cmdOutputEl.textContent);
-    showToast('Komut panoya kopyalandı!', '#3ee3dc');
+    showToast(localized('Komut panoya kopyalandı!', 'Command copied!'), '#3ee3dc');
     soundEngine.playClick();
   } catch {
-    showToast('Kopyalamak için metni seçip Ctrl+C yapabilirsin.', '#f5b942');
+    showToast(localized('Kopyalamak için metni seçip Ctrl+C yapabilirsin.', 'Select the text and press Ctrl+C to copy.'), '#f5b942');
   }
 });
 
@@ -1853,7 +1881,7 @@ function syncSkinChips() {
   btnSkinSteve.classList.toggle('active', state.skinPreset === 'steve');
   btnSkinAlex.classList.toggle('active', state.skinPreset === 'alex');
   btnSkinSlim.classList.toggle('active', state.skinSlim);
-  btnSkinSlim.textContent = state.skinSlim ? 'Kol: 3px' : 'Kol: 4px';
+  btnSkinSlim.textContent = t(state.skinSlim ? 'skinArm3' : 'skinArm4');
   btnSkinOverlay.classList.toggle('active', state.skinOverlay);
 }
 
@@ -1886,7 +1914,7 @@ btnSkinSteve.addEventListener('click', async () => {
   if (state.skinPreset === 'steve') {
     scene.setPlayerSkin(img, { slim: false });
   }
-  showToast('Steve skini yüklendi!', '#3ee3dc');
+  showToast(localized('Steve görünümü yüklendi!', 'Steve skin loaded!'), '#3ee3dc');
 });
 
 btnSkinAlex.addEventListener('click', async () => {
@@ -1899,7 +1927,7 @@ btnSkinAlex.addEventListener('click', async () => {
   if (state.skinPreset === 'alex') {
     scene.setPlayerSkin(img, { slim: true });
   }
-  showToast('Alex (İnce Kol) skini yüklendi!', '#3ee3dc');
+  showToast(localized('Alex görünümü yüklendi (ince kol)!', 'Alex skin loaded (slim arms)!'), '#3ee3dc');
 });
 
 btnSkinSlim.addEventListener('click', () => {
@@ -1919,7 +1947,7 @@ btnSkinOverlay.addEventListener('click', () => {
 async function handleUsernameFetch() {
   const name = skinUsernameInput.value.trim();
   if (!name) {
-    showToast('Önce bir Minecraft kullanıcı adı yaz!', '#f5b942');
+    showToast(localized('Önce bir Minecraft kullanıcı adı yaz!', 'Enter a Minecraft username first.'), '#f5b942');
     return;
   }
   btnFetchSkin.disabled = true;
@@ -1934,12 +1962,12 @@ async function handleUsernameFetch() {
     if (state.modelMode !== 'player') setModelMode('player');
     syncSkinChips();
     soundEngine.playTrimApply();
-    showToast(`"${name}" skini yüklendi!`, '#3ee3dc');
+    showToast(localized(`“${name}” görünümü yüklendi.`, `Loaded skin “${name}”.`), '#3ee3dc');
   } catch (err) {
-    showToast(err.message || 'Skin alınamadı — PNG yükleyebilirsin.', '#e84a5f');
+    showToast(localized('Görünüm alınamadı. PNG yüklemeyi dene.', 'Could not fetch skin. Try uploading a PNG.'), '#e84a5f');
   } finally {
     btnFetchSkin.disabled = false;
-    btnFetchSkin.textContent = 'Getir';
+    btnFetchSkin.textContent = t('skinFetch');
   }
 }
 
@@ -1961,9 +1989,9 @@ skinFileInput.addEventListener('change', async (e) => {
     if (state.modelMode !== 'player') setModelMode('player');
     syncSkinChips();
     soundEngine.playTrimApply();
-    showToast(`"${file.name}" skini yüklendi!`, '#3ee3dc');
+    showToast(localized(`“${file.name}” görünümü yüklendi.`, `Loaded skin “${file.name}”.`), '#3ee3dc');
   } catch (err) {
-    showToast(err.message || 'PNG dosyası okunamadı.', '#e84a5f');
+    showToast(localized('PNG dosyası okunamadı.', 'Could not read PNG file.'), '#e84a5f');
   } finally {
     skinFileInput.value = '';
   }
@@ -2004,7 +2032,7 @@ function renderTutorialStep(step) {
   const isLast = tutorialStep === tutorialSlides.length - 1;
   btnTutPrev.classList.toggle('hidden', isFirst);
   btnTutSkip.classList.toggle('hidden', isLast);
-  btnTutNext.textContent = isLast ? 'Başla! ✦' : 'İleri →';
+  btnTutNext.textContent = t(isLast ? 'tutStart' : 'tutNext');
 }
 
 function openTutorial(startStep = 0) {
@@ -2092,20 +2120,20 @@ function persistSavedSlots(slots) {
   }
 }
 
-function summarizeCurrentDesign() {
-  const eq = ARMOR_SLOTS.map((s) => state.equipped[s.id]).filter(Boolean);
-  if (eq.length === 0) return 'Boş Stand';
-  const matName = ARMOR_MATERIALS[eq[0].material]?.name || 'Zırh';
+function summarizeDesign(equipped) {
+  const eq = ARMOR_SLOTS.map((s) => equipped[s.id]).filter(Boolean);
+  if (eq.length === 0) return localized('Boş Stant', 'Empty stand');
+  const matName = itemName(ARMOR_MATERIALS[eq[0].material]);
   const trimPiece = eq.find((p) => p.trim);
   if (trimPiece) {
-    return `${matName} • ${getPattern(trimPiece.trim.pattern).name}`;
+    return `${matName} • ${itemName(getPattern(trimPiece.trim.pattern))}`;
   }
-  return `${matName} (${eq.length} Parça)`;
+  return `${matName} (${eq.length} ${localized("parça", eq.length === 1 ? "piece" : "pieces")})`;
 }
 
 function applyDecodedDesign(decoded, label = 'Tasarım', recordHistory = true) {
   if (recordHistory) pushUndoSnapshot();
-  state.currentBuildLabel = label !== 'Kod Tasarımı' && label !== 'Paylaşılan Tasarım' ? label : '';
+  state.currentBuildLabel = label !== localized('Kod Tasarımı', 'Imported design') && label !== localized('Paylaşılan Tasarım', 'Shared design') ? label : '';
   let firstDye = null;
   ARMOR_SLOTS.forEach(({ id }) => {
     const piece = decoded.equipped[id] || null;
@@ -2122,7 +2150,7 @@ function applyDecodedDesign(decoded, label = 'Tasarım', recordHistory = true) {
   if (firstDye) {
     state.activeDye = firstDye;
     const foundDye = LEATHER_DYES.find((d) => d.hex.toLowerCase() === firstDye.toLowerCase());
-    activeDyeNameEl.textContent = foundDye ? foundDye.name : 'Özel';
+    activeDyeNameEl.textContent = foundDye ? itemName(foundDye) : localized('Özel', 'Custom');
     renderLeatherDyes();
   }
 
@@ -2134,7 +2162,7 @@ function applyDecodedDesign(decoded, label = 'Tasarım', recordHistory = true) {
   }
   setGlint(!!decoded.glint);
   soundEngine.playTrimApply();
-  showToast(`"${label}" yüklendi!`, '#3ee3dc');
+  showToast(localized(`"${label}" yüklendi!`, `Loaded “${label}”.`), '#3ee3dc');
   refreshUI();
 }
 
@@ -2151,17 +2179,22 @@ function renderSavedSlots() {
     if (slotData) {
       const title = document.createElement('span');
       title.className = 'preset-title';
-      title.textContent = slotData.name;
+      const displayName = slotData.autoName ? localized(`Setim #${idx + 1}`, `My set #${idx + 1}`) : slotData.name;
+      title.textContent = displayName;
       const summary = document.createElement('span');
       summary.className = 'preset-sub';
-      summary.textContent = slotData.summary;
+      try {
+        summary.textContent = summarizeDesign(decodeDesign(slotData.code).equipped);
+      } catch {
+        summary.textContent = localized('Kayıt okunamadı.', 'Unreadable save.');
+      }
       card.append(title, summary);
       card.addEventListener('click', () => {
         try {
           const decoded = decodeDesign(slotData.code);
-          applyDecodedDesign(decoded, slotData.name);
+          applyDecodedDesign(decoded, displayName);
         } catch {
-          showToast('Kayıtlı slot okunamadı.', '#e84a5f');
+          showToast(localized('Kayıt okunamadı.', 'Could not read the saved build.'), '#e84a5f');
         }
       });
 
@@ -2171,12 +2204,12 @@ function renderSavedSlots() {
       const copyBtn = document.createElement('button');
       copyBtn.className = 'slot-mini-btn';
       copyBtn.textContent = '📋';
-      copyBtn.title = 'Tasarım kodunu kopyala';
+      copyBtn.title = localized('Tasarım kodunu kopyala', 'Copy design code');
       copyBtn.addEventListener('click', async (ev) => {
         ev.stopPropagation();
         try {
           await navigator.clipboard.writeText(slotData.code);
-          showToast(`"${slotData.name}" kodu kopyalandı!`, '#3ee3dc');
+          showToast(localized(`"${displayName}" kodu kopyalandı!`, `Copied code for “${displayName}”.`), '#3ee3dc');
         } catch {
           showToast(slotData.code, '#3ee3dc');
         }
@@ -2186,7 +2219,7 @@ function renderSavedSlots() {
       const delBtn = document.createElement('button');
       delBtn.className = 'slot-mini-btn del';
       delBtn.textContent = '×';
-      delBtn.title = 'Slotu sil';
+      delBtn.title = localized('Kaydı sil', 'Delete save');
       delBtn.addEventListener('click', (ev) => {
         ev.stopPropagation();
         const next = loadSavedSlots();
@@ -2207,18 +2240,18 @@ function renderSavedSlots() {
       card.addEventListener('click', () => {
         const hasAnyArmor = ARMOR_SLOTS.some((s) => !!state.equipped[s.id]);
         if (!hasAnyArmor) {
-          showToast('Kaydetmek için önce en az bir zırh kuşan!', '#f5b942');
+          showToast(localized('Kaydetmek için önce en az bir zırh kuşan!', 'Equip armor before saving.'), '#f5b942');
           return;
         }
         const customName = saveSlotNameInput.value.trim();
-        const name = customName || `Setim #${idx + 1}`;
+        const name = customName || localized(`Setim #${idx + 1}`, `My set #${idx + 1}`);
         const code = encodeDesign(state);
         const next = loadSavedSlots();
-        next[idx] = { name, summary: summarizeCurrentDesign(), code };
+        next[idx] = { name, autoName: !customName, summary: summarizeDesign(state.equipped), code };
         if (!persistSavedSlots(next)) return;
         saveSlotNameInput.value = '';
         soundEngine.playTrimApply();
-        showToast(`"${name}" Slot #${idx + 1}'e kaydedildi!`, '#3ee3dc');
+        showToast(localized(`“${name}” ${idx + 1}. yuvaya kaydedildi.`, `Saved “${name}” in slot #${idx + 1}.`), '#3ee3dc');
         renderSavedSlots();
       });
     }
@@ -2264,10 +2297,10 @@ document.getElementById('btn-copy-design-code').addEventListener('click', async 
   const code = designCodeOutputEl.textContent;
   try {
     await navigator.clipboard.writeText(code);
-    showToast('Tasarım kodu panoya kopyalandı!', '#3ee3dc');
+    showToast(localized('Tasarım kodu panoya kopyalandı!', 'Design code copied!'), '#3ee3dc');
     soundEngine.playClick();
   } catch {
-    showToast('Kodu seçip Ctrl+C ile kopyalayabilirsin.', '#f5b942');
+    showToast(localized('Kodu seçip Ctrl+C ile kopyalayabilirsin.', 'Select the code and press Ctrl+C to copy.'), '#f5b942');
   }
 });
 
@@ -2276,10 +2309,10 @@ document.getElementById('btn-copy-share-link').addEventListener('click', async (
   const shareUrl = `${window.location.origin}${window.location.pathname}?kod=${encodeURIComponent(code)}`;
   try {
     await navigator.clipboard.writeText(shareUrl);
-    showToast('Paylaşım linki kopyalandı!', '#b366eb');
+    showToast(localized('Paylaşım bağlantısı kopyalandı!', 'Share link copied!'), '#b366eb');
     soundEngine.playClick();
   } catch {
-    showToast('Link kopyalanamadı.', '#f5b942');
+    showToast(localized('Bağlantı kopyalanamadı.', 'Could not copy link.'), '#f5b942');
   }
 });
 
@@ -2287,10 +2320,10 @@ function handleImportDesignCode() {
   const raw = designCodeInputEl.value.trim();
   try {
     const decoded = decodeDesign(raw);
-    applyDecodedDesign(decoded, 'Kod Tasarımı');
+    applyDecodedDesign(decoded, localized('Kod Tasarımı', 'Imported design'));
     codeModalEl.classList.add('hidden');
   } catch (err) {
-    showToast(err.message || 'Geçersiz tasarım kodu!', '#e84a5f');
+    showToast(localized(err.message || 'Geçersiz tasarım kodu!', 'Invalid design code. Check the MCZ code or link.'), '#e84a5f');
   }
 }
 
@@ -2321,7 +2354,7 @@ feedbackModalEl.addEventListener('click', (e) => {
 document.getElementById('btn-copy-discord').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(CONTACT_INFO.discord);
-    showToast('Discord adı kopyalandı!', '#b366eb');
+    showToast(localized('Discord adı kopyalandı!', 'Discord username copied!'), '#b366eb');
   } catch {
     showToast(CONTACT_INFO.discord, '#b366eb');
   }
@@ -2330,7 +2363,7 @@ document.getElementById('btn-copy-discord').addEventListener('click', async () =
 document.getElementById('btn-copy-email').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText(CONTACT_INFO.email);
-    showToast('E-posta adresi kopyalandı!', '#3ee3dc');
+    showToast(localized('E-posta adresi kopyalandı!', 'Email address copied!'), '#3ee3dc');
   } catch {
     showToast(CONTACT_INFO.email, '#3ee3dc');
   }
@@ -2340,17 +2373,9 @@ document.getElementById('btn-copy-email').addEventListener('click', async () => 
 // =========================================================
 // INITIALIZE STUDIO
 // =========================================================
-populateAccessorySelects();
-syncSkinChips();
 updateUndoButtonState();
 renderTopControls();
 setEnvironment(state.environment);
-renderLeatherDyes();
-renderMinerals();
-renderTrims();
-renderPresets();
-renderSavedSlots();
-refreshUI();
 applyLanguageUI();
 
 // Smoothly dismiss opening splash screen
@@ -2366,9 +2391,9 @@ const urlKod = new URLSearchParams(window.location.search).get('kod');
 if (urlKod) {
   try {
     const decoded = decodeDesign(urlKod);
-    applyDecodedDesign(decoded, 'Paylaşılan Tasarım', false);
+    applyDecodedDesign(decoded, localized('Paylaşılan Tasarım', 'Shared design'), false);
   } catch {
-    showToast('URL içindeki tasarım kodu geçersiz.', '#e84a5f');
+    showToast(localized('URL içindeki tasarım kodu geçersiz.', 'Invalid design code in the URL.'), '#e84a5f');
   }
 }
 

@@ -366,7 +366,7 @@ export async function generateShowcaseCardPng(scene, state, options = {}) {
 
   if (state.modelMode === 'player') {
     subjectTitle = state.skinDisplayName || (state.skinPreset === 'alex' ? 'Alex' : 'Steve');
-    subjectTag = lang === 'en' ? 'PLAYER SKIN' : 'OYUNCU SKİNİ';
+    subjectTag = lang === 'en' ? 'PLAYER SKIN' : 'OYUNCU GÖRÜNÜMÜ';
   } else if (state.currentBuildLabel) {
     subjectTitle = state.currentBuildLabel;
   }
@@ -481,7 +481,7 @@ export async function generateShowcaseCardPng(scene, state, options = {}) {
         ctx.font = '13px "Minecraft", monospace';
         ctx.fillStyle = '#cfcde3';
         ctx.fillText(
-          `${lang === 'en' ? 'Dyed' : 'Boya'}: ${foundDye ? foundDye.name : piece.dye}`,
+          `${lang === 'en' ? 'Dyed' : 'Boya'}: ${foundDye ? (lang === 'en' ? foundDye.en : foundDye.name) : piece.dye}`,
           textX + 20,
           cursorY + 52
         );
@@ -501,20 +501,20 @@ export async function generateShowcaseCardPng(scene, state, options = {}) {
     const capeObj = BACK_ACCESSORIES.find((c) => c.id === state.backAccessory);
     accTags.push(
       state.backAccessory !== 'none' && capeObj
-        ? `Elitra (${capeObj.name.replace(' Pelerini', '')})`
-        : 'Elitra'
+        ? `${lang === 'en' ? 'Elytra' : 'Elitra'} (${(lang === 'en' ? capeObj.en : capeObj.name).replace(/ (Pelerini|Cape)$/, '')})`
+        : (lang === 'en' ? 'Elytra' : 'Elitra')
     );
   } else if (state.backAccessory !== 'none') {
     const capeObj = BACK_ACCESSORIES.find((c) => c.id === state.backAccessory);
-    if (capeObj) accTags.push(capeObj.name);
+    if (capeObj) accTags.push((lang === 'en' ? capeObj.en : capeObj.name));
   }
   if (state.mainhandWeapon !== 'none') {
     const wObj = MAINHAND_WEAPONS.find((w) => w.id === state.mainhandWeapon);
-    if (wObj) accTags.push(wObj.name.replace(' (Yeni)', ''));
+    if (wObj) accTags.push((lang === 'en' ? wObj.en : wObj.name).replace(/ \((Yeni|New)\)$/, ''));
   }
   if (state.offhandShield !== 'none') {
     const sObj = OFFHAND_SHIELDS.find((s) => s.id === state.offhandShield);
-    if (sObj) accTags.push(sObj.name);
+    if (sObj) accTags.push((lang === 'en' ? sObj.en : sObj.name));
   }
 
   if (accTags.length > 0) {
@@ -752,7 +752,7 @@ async function generatePortraitStoryCardPng(scene, state) {
   let subjectTag = lang === 'en' ? 'ARMOR STAND BUILD' : 'ZIRH STANDI TASARIMI';
   if (state.modelMode === 'player') {
     subjectTitle = state.skinDisplayName || (state.skinPreset === 'alex' ? 'Alex' : 'Steve');
-    subjectTag = lang === 'en' ? 'PLAYER SKIN' : 'OYUNCU SKİNİ';
+    subjectTag = lang === 'en' ? 'PLAYER SKIN' : 'OYUNCU GÖRÜNÜMÜ';
   } else if (state.currentBuildLabel) {
     subjectTitle = state.currentBuildLabel;
   }
@@ -865,7 +865,7 @@ async function generatePortraitStoryCardPng(scene, state) {
         ctx.fillRect(tx, cy + 72, 10, 10);
         ctx.font = '12.5px "Minecraft", monospace';
         ctx.fillStyle = '#d4d1e8';
-        ctx.fillText(dyeObj ? dyeObj.name : piece.dye, tx + 16, cy + 70);
+        ctx.fillText(dyeObj ? (lang === 'en' ? dyeObj.en : dyeObj.name) : piece.dye, tx + 16, cy + 70);
       } else {
         ctx.font = '12px "Minecraft", monospace';
         ctx.fillStyle = '#73708c';
@@ -882,20 +882,20 @@ async function generatePortraitStoryCardPng(scene, state) {
     const capeObj = BACK_ACCESSORIES.find((c) => c.id === state.backAccessory);
     accTags.push(
       state.backAccessory !== 'none' && capeObj
-        ? `Elitra (${capeObj.name.replace(' Pelerini', '')})`
-        : 'Elitra'
+        ? `${lang === 'en' ? 'Elytra' : 'Elitra'} (${(lang === 'en' ? capeObj.en : capeObj.name).replace(/ (Pelerini|Cape)$/, '')})`
+        : (lang === 'en' ? 'Elytra' : 'Elitra')
     );
   } else if (state.backAccessory !== 'none') {
     const capeObj = BACK_ACCESSORIES.find((c) => c.id === state.backAccessory);
-    if (capeObj) accTags.push(capeObj.name);
+    if (capeObj) accTags.push((lang === 'en' ? capeObj.en : capeObj.name));
   }
   if (state.mainhandWeapon !== 'none') {
     const wObj = MAINHAND_WEAPONS.find((w) => w.id === state.mainhandWeapon);
-    if (wObj) accTags.push(wObj.name.replace(' (Yeni)', ''));
+    if (wObj) accTags.push((lang === 'en' ? wObj.en : wObj.name).replace(/ \((Yeni|New)\)$/, ''));
   }
   if (state.offhandShield !== 'none') {
     const sObj = OFFHAND_SHIELDS.find((s) => s.id === state.offhandShield);
-    if (sObj) accTags.push(sObj.name);
+    if (sObj) accTags.push((lang === 'en' ? sObj.en : sObj.name));
   }
 
   if (accTags.length > 0) {
