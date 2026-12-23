@@ -513,11 +513,17 @@ function setEnvironment(envId) {
 
 if (biomeCanvasA && biomeCtxA) {
   drawActiveBiomeFrame(state.environment);
-  setInterval(() => {
+  let lastBiomeTick = 0;
+  const tickBiomeBackdrop = (now) => {
+    requestAnimationFrame(tickBiomeBackdrop);
     if (document.hidden || drag.active) return;
-    biomeBackdropTime += 0.22;
+    if (now - lastBiomeTick < 50) return; // Smooth VSync-aligned 20 FPS for particles (Nether embers, snow, bubbles, spores)
+    const dtSec = lastBiomeTick ? Math.min((now - lastBiomeTick) / 1000, 0.1) : 0.05;
+    lastBiomeTick = now;
+    biomeBackdropTime += dtSec;
     drawActiveBiomeFrame(state.environment);
-  }, 260);
+  };
+  requestAnimationFrame(tickBiomeBackdrop);
 }
 
 function setGlint(enabled) {
