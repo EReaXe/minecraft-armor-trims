@@ -627,19 +627,18 @@ function renderEquippedHUD() {
       el.appendChild(hudImg);
 
       if (piece.material === 'leather' || piece.trim) {
-        getTrimmedArmorIconDataUrl(slotObj.id, piece.material, piece.trim?.material || null, piece.dye)
+        getTrimmedArmorIconDataUrl(
+          slotObj.id,
+          piece.material,
+          piece.trim?.material || null,
+          piece.dye,
+          piece.trim?.pattern || null
+        )
           .then((trimmedUrl) => { hudImg.src = trimmedUrl; })
           .catch(() => {});
       }
 
       if (piece.trim) {
-        const min = getMineral(piece.trim.material);
-        const badge = document.createElement('span');
-        badge.className = 'hud-trim-badge';
-        badge.style.background = min.uiColor;
-        badge.title = `${getPattern(piece.trim.pattern).name} (${min.name})`;
-        el.appendChild(badge);
-
         const clearTrimBtn = document.createElement('button');
         clearTrimBtn.className = 'hud-clear-trim-btn';
         clearTrimBtn.textContent = '✦';
@@ -1255,33 +1254,47 @@ document.addEventListener('click', (e) => {
   }
 });
 
-async function downloadPng(transparent) {
+async function downloadPng(mode) {
   pngPopoverEl.classList.add('hidden');
   soundEngine.playClick();
   let dataUrl;
-  if (transparent) {
+  let suffix = 'card';
+  if (mode === 'transparent') {
     dataUrl = scene.captureScreenshot({ transparent: true, envId: state.environment });
+    suffix = 'transparent';
   } else {
+    const isPortrait = mode === 'portrait';
+    suffix = isPortrait ? 'story-9x16' : 'card-16x9';
     showToast(
-      state.lang === 'en' ? 'Rendering Showcase Card...' : 'Vitrin Kartı hazırlanıyor...',
+      state.lang === 'en'
+        ? (isPortrait ? 'Rendering Story Card (9:16)...' : 'Rendering Showcase Card (16:9)...')
+        : (isPortrait ? 'Dikey Vitrin Kartı (9:16) hazırlanıyor...' : 'Yatay Vitrin Kartı (16:9) hazırlanıyor...'),
       '#b366eb'
     );
-    dataUrl = await generateShowcaseCardPng(scene, state);
+    dataUrl = await generateShowcaseCardPng(scene, state, {
+      orientation: isPortrait ? 'portrait' : 'landscape',
+    });
   }
   const a = document.createElement('a');
   a.href = dataUrl;
-  a.download = `trimforge3d-${transparent ? 'transparent' : 'card'}-${Date.now()}.png`;
+  a.download = `trimforge3d-${suffix}-${Date.now()}.png`;
   a.click();
   showToast(
-    transparent
+    mode === 'transparent'
       ? (state.lang === 'en' ? 'Transparent PNG downloaded!' : 'Şeffaf PNG indirildi!')
-      : (state.lang === 'en' ? 'Showcase Card PNG downloaded!' : 'Vitrin Kartı PNG indirildi!'),
+      : mode === 'portrait'
+        ? (state.lang === 'en' ? 'Vertical Story Card (9:16) downloaded!' : 'Dikey Vitrin Kartı (9:16) indirildi!')
+        : (state.lang === 'en' ? 'Showcase Card (16:9) downloaded!' : 'Yatay Vitrin Kartı (16:9) indirildi!'),
     '#3ee3dc'
   );
 }
 
-document.getElementById('btn-png-transparent').addEventListener('click', () => downloadPng(true));
-document.getElementById('btn-png-studio').addEventListener('click', () => downloadPng(false));
+document.getElementById('btn-png-transparent').addEventListener('click', () => downloadPng('transparent'));
+document.getElementById('btn-png-studio').addEventListener('click', () => downloadPng('landscape'));
+const btnPngStory = document.getElementById('btn-png-story');
+if (btnPngStory) {
+  btnPngStory.addEventListener('click', () => downloadPng('portrait'));
+}
 
 // One-click Smooth Camera Angle Presets (Front / Side / Back)
 document.querySelectorAll('#cam-presets .cam-pill').forEach((btn) => {

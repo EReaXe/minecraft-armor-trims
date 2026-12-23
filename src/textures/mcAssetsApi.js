@@ -113,11 +113,17 @@ const trimmedIconCache = new Map();
 
 /**
  * Composites the official 16x16 vanilla armor item icon (including dyed leather)
- * with the official Minecraft `trims/items/${slot}_trim.png` overlay recolored
- * to the exact trim mineral palette (just like in-game inventory icons!).
+ * with the EXACT pattern-specific official Mojang trim texture projected onto
+ * the 16x16 armor silhouette and recolored to the chosen mineral palette.
  */
-export async function getTrimmedArmorIconDataUrl(slot, materialId, trimMaterialId, dyeHex = null) {
-  const cacheKey = `${slot}|${materialId}|${trimMaterialId || ''}|${dyeHex || ''}`;
+export async function getTrimmedArmorIconDataUrl(
+  slot,
+  materialId,
+  trimMaterialId,
+  dyeHex = null,
+  trimPatternId = null
+) {
+  const cacheKey = `${slot}|${materialId}|${trimPatternId || ''}|${trimMaterialId || ''}|${dyeHex || ''}`;
   if (trimmedIconCache.has(cacheKey)) {
     return trimmedIconCache.get(cacheKey);
   }
@@ -134,17 +140,60 @@ export async function getTrimmedArmorIconDataUrl(slot, materialId, trimMaterialI
   }
 
   if (trimMaterialId) {
-    const trimItemUrl = `${MC_ASSETS_BASE}/trims/items/${slot}_trim.png`;
-    const trimImg = await loadImage(trimItemUrl).catch(() => null);
-    if (trimImg) {
-      const { canvas: tCanvas, ctx: tCtx } = makeCanvas(16, 16);
-      tCtx.drawImage(trimImg, 0, 0, 16, 16);
+    const baseData = ctx.getImageData(0, 0, 16, 16).data;
+    const { canvas: tCanvas, ctx: tCtx } = makeCanvas(16, 16);
+    let drewPattern = false;
+
+    if (trimPatternId) {
+      const isLeggings = slot === 'leggings';
+      const trimFolder = isLeggings ? 'humanoid_leggings' : 'humanoid';
+      const entityTrimUrl = `${MC_ASSETS_BASE}/trims/entity/${trimFolder}/${trimPatternId}.png`;
+      const entityTrimImg = await loadImage(entityTrimUrl).catch(() => null);
+
+      if (entityTrimImg) {
+        // Project the pattern's real Mojang front-armor pixels onto the 16x16 item silhouette
+        if (slot === 'helmet') {
+          // Helmet front face (8,8,8,8) -> item icon helmet area (4,4,8,8)
+          tCtx.drawImage(entityTrimImg, 8, 8, 8, 8, 4, 4, 8, 8);
+        } else if (slot === 'chestplate') {
+          // Torso front (20,20,8,12) -> center (4,2,8,12); sleeves (44,20,4,12) -> shoulders
+          tCtx.drawImage(entityTrimImg, 20, 20, 8, 12, 4, 2, 8, 12);
+          tCtx.drawImage(entityTrimImg, 44, 20, 4, 8, 1, 2, 3, 6);
+          tCtx.drawImage(entityTrimImg, 44, 20, 4, 8, 12, 2, 3, 6);
+        } else if (slot === 'leggings') {
+          // Waistband (20,24,8,4) + left/right legs (4,20,4,12)
+          tCtx.drawImage(entityTrimImg, 20, 24, 8, 4, 4, 2, 8, 4);
+          tCtx.drawImage(entityTrimImg, 4, 20, 4, 12, 4, 3, 4, 11);
+          tCtx.drawImage(entityTrimImg, 4, 20, 4, 12, 8, 3, 4, 11);
+        } else if (slot === 'boots') {
+          // Left & right boots front (4,24,4,8) -> item boots (3,5,4,8) & (9,5,4,8)
+          tCtx.drawImage(entityTrimImg, 4, 24, 4, 8, 3, 5, 4, 8);
+          tCtx.drawImage(entityTrimImg, 4, 24, 4, 8, 9, 5, 4, 8);
+        }
+        drewPattern = true;
+      }
+    }
+
+    if (!drewPattern) {
+      const trimItemUrl = `${MC_ASSETS_BASE}/trims/items/${slot}_trim.png`;
+      const trimImg = await loadImage(trimItemUrl).catch(() => null);
+      if (trimImg) {
+        tCtx.drawImage(trimImg, 0, 0, 16, 16);
+        drewPattern = true;
+      }
+    }
+
+    if (drewPattern) {
       const tData = tCtx.getImageData(0, 0, 16, 16);
       const td = tData.data;
       const { hi, mid, lo } = getTrimColorStops(trimMaterialId, materialId);
 
       for (let i = 0; i < td.length; i += 4) {
-        if (td[i + 3] < 20) continue;
+        // Clip strictly to the base armor item's opaque pixels so trim never bleeds outside the icon!
+        if (td[i + 3] < 20 || baseData[i + 3] < 40) {
+          td[i + 3] = 0;
+          continue;
+        }
         const lum = (td[i] + td[i + 1] + td[i + 2]) / (3 * 255);
         if (lum >= 0.5) {
           const t = (lum - 0.5) * 2;

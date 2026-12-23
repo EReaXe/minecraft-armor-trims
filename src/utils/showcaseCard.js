@@ -47,14 +47,20 @@ function formatDate(lang) {
 }
 
 /**
- * Generates a crisp, editorial-grade 1600x900 Showcase Card PNG featuring the live 3D render,
- * player/build name, equipped armor & trim breakdown with vanilla pixel icons, MCZ design code, and date.
+ * Generates a crisp, editorial-grade Showcase Card PNG in either:
+ * - Landscape 1600x900 (16:9 desktop/thumbnail)
+ * - Portrait 900x1600 (9:16 Instagram Story / Shorts / Reels)
  */
-export async function generateShowcaseCardPng(scene, state) {
+export async function generateShowcaseCardPng(scene, state, options = {}) {
+  const { orientation = 'landscape' } = options;
   try {
     await document.fonts.ready;
   } catch {
     // proceed with fallback if needed
+  }
+
+  if (orientation === 'portrait') {
+    return generatePortraitStoryCardPng(scene, state);
   }
 
   const W = 1600;
@@ -312,14 +318,15 @@ export async function generateShowcaseCardPng(scene, state) {
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Load crisp 16x16 vanilla armor icon with live trim overlay (and leather dye if applicable)
+      // Load crisp 16x16 vanilla armor icon with live pattern-unique trim overlay (and leather dye if applicable)
       let iconUrl;
       if (piece.material === 'leather' || piece.trim) {
         iconUrl = await getTrimmedArmorIconDataUrl(
           slotObj.id,
           piece.material,
           piece.trim?.material || null,
-          piece.dye
+          piece.dye,
+          piece.trim?.pattern || null
         ).catch(() => getArmorIcon(slotObj.id, piece.material, piece.dye));
       } else {
         iconUrl = getVanillaArmorIconUrl(slotObj.id, piece.material);
@@ -452,6 +459,391 @@ export async function generateShowcaseCardPng(scene, state) {
   const wm = 'lurall.github.io/minecraft-armor-trims';
   const wmW = ctx.measureText(wm).width;
   ctx.fillText(wm, panelX + panelW - wmW - 6, H - 28);
+
+  return canvas.toDataURL('image/png');
+}
+
+/**
+ * Generates a 900x1600 (9:16) Vertical Story Showcase Card PNG tailored for Instagram Stories & Shorts.
+ */
+async function generatePortraitStoryCardPng(scene, state) {
+  const W = 900;
+  const H = 1600;
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const ctx = canvas.getContext('2d');
+
+  const lang = state.lang === 'en' ? 'en' : 'tr';
+  const dict = TRANSLATIONS[lang];
+  const env = ENVIRONMENTS[state.environment] || ENVIRONMENTS.forge;
+
+  let accentColor = '#3ee3dc';
+  for (const s of ARMOR_SLOTS) {
+    const p = state.equipped[s.id];
+    if (p?.trim) {
+      const m = TRIM_MATERIALS.find((tm) => tm.id === p.trim.material);
+      if (m) {
+        accentColor = m.uiColor;
+        break;
+      }
+    }
+  }
+
+  // 1. Atmospheric Background
+  const bgGrad = ctx.createRadialGradient(W * 0.5, H * 0.3, 60, W * 0.5, H * 0.45, H * 0.72);
+  bgGrad.addColorStop(0, env.bgBottom);
+  bgGrad.addColorStop(0.55, env.bgTop);
+  bgGrad.addColorStop(1, '#09080f');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  const glowGrad = ctx.createRadialGradient(W * 0.5, 470, 40, W * 0.5, 470, 400);
+  glowGrad.addColorStop(0, `${accentColor}42`);
+  glowGrad.addColorStop(0.6, `${accentColor}16`);
+  glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = glowGrad;
+  ctx.fillRect(0, 0, W, 940);
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.025)';
+  ctx.lineWidth = 1;
+  for (let gx = 40; gx < W; gx += 40) {
+    ctx.beginPath();
+    ctx.moveTo(gx, 0);
+    ctx.lineTo(gx, H);
+    ctx.stroke();
+  }
+  for (let gy = 40; gy < H; gy += 40) {
+    ctx.beginPath();
+    ctx.moveTo(0, gy);
+    ctx.lineTo(W, gy);
+    ctx.stroke();
+  }
+
+  drawRoundedRect(ctx, 20, 20, W - 40, H - 40, 20);
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // 2. Top Brand & Defense Bar
+  const topY = 48;
+  const cubeGrad = ctx.createLinearGradient(44, topY, 66, topY + 22);
+  cubeGrad.addColorStop(0, '#3ee3dc');
+  cubeGrad.addColorStop(1, '#b366eb');
+  ctx.fillStyle = cubeGrad;
+  ctx.fillRect(44, topY + 3, 20, 20);
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(44, topY + 3, 20, 20);
+
+  ctx.font = '18px "Minecraft", monospace';
+  ctx.fillStyle = '#8cfcf2';
+  ctx.textBaseline = 'top';
+  ctx.fillText('TRIMFORGE 3D', 76, topY + 4);
+
+  let totalArmor = 0;
+  ARMOR_SLOTS.forEach(({ id }) => {
+    const p = state.equipped[id];
+    if (p) totalArmor += ARMOR_MATERIALS[p.material]?.armorPoints[id] || 0;
+  });
+  const defText = `🛡 ${totalArmor} / 20`;
+  ctx.font = '16px "Minecraft", monospace';
+  const defW = ctx.measureText(defText).width + 26;
+  drawRoundedRect(ctx, W - 44 - defW, topY - 4, defW, 34, 8);
+  ctx.fillStyle = 'rgba(18, 17, 28, 0.85)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(62, 227, 220, 0.42)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#3ee3dc';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(defText, W - 44 - defW + 13, topY + 13);
+
+  // 3. Large Centered 3D Subject (auto-fitted from alpha bounding box!)
+  const renderDataUrl = scene.captureScreenshot({ transparent: true, envId: state.environment, forCard: true });
+  const renderImg = await loadImg(renderDataUrl);
+  if (renderImg) {
+    const tmp = document.createElement('canvas');
+    tmp.width = renderImg.width;
+    tmp.height = renderImg.height;
+    const tCtx = tmp.getContext('2d');
+    tCtx.drawImage(renderImg, 0, 0);
+    const pixels = tCtx.getImageData(0, 0, tmp.width, tmp.height).data;
+
+    let minX = tmp.width;
+    let minY = tmp.height;
+    let maxX = 0;
+    let maxY = 0;
+    for (let py = 0; py < tmp.height; py += 2) {
+      for (let px = 0; px < tmp.width; px += 2) {
+        if (pixels[(py * tmp.width + px) * 4 + 3] > 18) {
+          if (px < minX) minX = px;
+          if (px > maxX) maxX = px;
+          if (py < minY) minY = py;
+          if (py > maxY) maxY = py;
+        }
+      }
+    }
+
+    const pad = 14;
+    const hasBounds = maxX > minX && maxY > minY;
+    const sx = hasBounds ? Math.max(0, minX - pad) : 0;
+    const sy = hasBounds ? Math.max(0, minY - pad) : 0;
+    const sw = hasBounds ? Math.min(tmp.width - sx, maxX - minX + pad * 2) : tmp.width;
+    const sh = hasBounds ? Math.min(tmp.height - sy, maxY - minY + pad * 2) : tmp.height;
+
+    const maxDrawW = 780;
+    const maxDrawH = 690;
+    const scale = Math.min(maxDrawW / sw, maxDrawH / sh);
+    const drawW = Math.round(sw * scale);
+    const drawH = Math.round(sh * scale);
+    const drawX = Math.round((W - drawW) / 2);
+    const drawY = Math.round(115 + (maxDrawH - drawH) / 2);
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetY = 14;
+    ctx.drawImage(renderImg, sx, sy, sw, sh, drawX, drawY, drawW, drawH);
+    ctx.restore();
+  }
+
+  // Stage Meta Pill centered below hero
+  const envLabel = dict.envNames[state.environment] || env.name;
+  const poseLabel = dict.poseNames[state.pose] || state.pose;
+  const stageMeta = `${envLabel.toUpperCase()}  •  ${poseLabel.toUpperCase()}${
+    state.glint ? (lang === 'en' ? '  •  ✦ ENCHANTED' : '  •  ✦ BÜYÜLÜ') : ''
+  }`;
+  ctx.font = '14px "Minecraft", monospace';
+  const metaW = ctx.measureText(stageMeta).width + 34;
+  drawRoundedRect(ctx, Math.round((W - metaW) / 2), 826, metaW, 38, 8);
+  ctx.fillStyle = 'rgba(14, 13, 22, 0.8)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#cfcde3';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(stageMeta, Math.round((W - metaW) / 2) + 17, 845);
+
+  // 4. Bottom Editorial Spec Card (x: 42..858, y: 886..1536)
+  const panelX = 42;
+  const panelY = 886;
+  const panelW = W - 84;
+  const panelH = 650;
+
+  drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 16);
+  ctx.fillStyle = 'rgba(15, 14, 24, 0.9)';
+  ctx.fill();
+  ctx.strokeStyle = `${accentColor}55`;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  const innerX = panelX + 28;
+  const innerW = panelW - 56;
+  let cursorY = panelY + 28;
+
+  let subjectTitle = lang === 'en' ? 'Armor Stand' : 'Zırh Standı';
+  let subjectTag = lang === 'en' ? 'ARMOR STAND BUILD' : 'ZIRH STANDI TASARIMI';
+  if (state.modelMode === 'player') {
+    subjectTitle = state.skinDisplayName || (state.skinPreset === 'alex' ? 'Alex' : 'Steve');
+    subjectTag = lang === 'en' ? 'PLAYER SKIN' : 'OYUNCU SKİNİ';
+  } else if (state.activePresetName) {
+    subjectTitle = state.activePresetName;
+  }
+
+  ctx.font = '28px "Minecraft", monospace';
+  ctx.fillStyle = '#ffffff';
+  ctx.textBaseline = 'top';
+  ctx.fillText(subjectTitle, innerX, cursorY);
+  cursorY += 36;
+
+  ctx.font = '12px "Minecraft", monospace';
+  ctx.fillStyle = '#9b99b2';
+  ctx.fillText(subjectTag, innerX, cursorY);
+  cursorY += 24;
+
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+  ctx.fillRect(innerX, cursorY, innerW, 1.5);
+  cursorY += 20;
+
+  // 5. 2x2 Compact Armor Grid with Pattern-Unique Trimmed Icons
+  const equippedRows = ARMOR_SLOTS.filter(({ id }) => !!state.equipped[id]);
+  if (equippedRows.length === 0) {
+    drawRoundedRect(ctx, innerX, cursorY, innerW, 92, 10);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+    ctx.fill();
+    ctx.font = '15px "Minecraft", monospace';
+    ctx.fillStyle = '#8b88a8';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(
+      lang === 'en' ? 'No armor pieces equipped' : 'Henüz zırh parçası kuşanılmadı',
+      innerX + 24,
+      cursorY + 46
+    );
+    cursorY += 110;
+  } else {
+    const colGap = 14;
+    const rowGap = 14;
+    const cardW = Math.floor((innerW - colGap) / 2);
+    const cardH = 112;
+
+    for (let idx = 0; idx < equippedRows.length; idx++) {
+      const slotObj = equippedRows[idx];
+      const piece = state.equipped[slotObj.id];
+      const mat = ARMOR_MATERIALS[piece.material];
+      const col = idx % 2;
+      const row = Math.floor(idx / 2);
+      const cx = innerX + col * (cardW + colGap);
+      const cy = cursorY + row * (cardH + rowGap);
+
+      drawRoundedRect(ctx, cx, cy, cardW, cardH, 10);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.032)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      const boxX = cx + 14;
+      const boxY = cy + 20;
+      const boxS = 72;
+      drawRoundedRect(ctx, boxX, boxY, boxS, boxS, 7);
+      ctx.fillStyle = '#181724';
+      ctx.fill();
+      ctx.strokeStyle = '#34334d';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      let iconUrl;
+      if (piece.material === 'leather' || piece.trim) {
+        iconUrl = await getTrimmedArmorIconDataUrl(
+          slotObj.id,
+          piece.material,
+          piece.trim?.material || null,
+          piece.dye,
+          piece.trim?.pattern || null
+        ).catch(() => getArmorIcon(slotObj.id, piece.material, piece.dye));
+      } else {
+        iconUrl = getVanillaArmorIconUrl(slotObj.id, piece.material);
+      }
+      const iconImg = (await loadImg(iconUrl)) || (await loadImg(getArmorIcon(slotObj.id, piece.material, piece.dye)));
+      if (iconImg) {
+        ctx.imageSmoothingEnabled = false;
+        ctx.drawImage(iconImg, boxX + 12, boxY + 12, 48, 48);
+      }
+
+      const tx = boxX + boxS + 14;
+      const matName = lang === 'en' ? mat.en : mat.name;
+      const slotName = dict.slotNames[slotObj.id] || slotObj.name;
+      ctx.font = '15px "Minecraft", monospace';
+      ctx.fillStyle = '#f4f3fa';
+      ctx.textBaseline = 'top';
+      ctx.fillText(matName, tx, cy + 22);
+      ctx.font = '13px "Minecraft", monospace';
+      ctx.fillStyle = '#b4b1cc';
+      ctx.fillText(slotName, tx, cy + 43);
+
+      if (piece.trim) {
+        const pat = TRIM_PATTERNS.find((p) => p.id === piece.trim.pattern);
+        const min = TRIM_MATERIALS.find((m) => m.id === piece.trim.material);
+        const patName = pat ? (lang === 'en' ? pat.en : pat.name) : piece.trim.pattern;
+        const minName = min ? (lang === 'en' ? min.en : min.name) : piece.trim.material;
+        const minColor = min ? min.uiColor : '#3ee3dc';
+
+        ctx.fillStyle = minColor;
+        ctx.fillRect(tx, cy + 72, 10, 10);
+        ctx.font = '12.5px "Minecraft", monospace';
+        ctx.fillStyle = minColor;
+        ctx.fillText(`${patName} • ${minName}`, tx + 16, cy + 70);
+      } else if (piece.material === 'leather' && piece.dye) {
+        const dyeObj = LEATHER_DYES.find((d) => d.hex.toLowerCase() === piece.dye.toLowerCase());
+        ctx.fillStyle = piece.dye;
+        ctx.fillRect(tx, cy + 72, 10, 10);
+        ctx.font = '12.5px "Minecraft", monospace';
+        ctx.fillStyle = '#d4d1e8';
+        ctx.fillText(dyeObj ? dyeObj.name : piece.dye, tx + 16, cy + 70);
+      } else {
+        ctx.font = '12px "Minecraft", monospace';
+        ctx.fillStyle = '#73708c';
+        ctx.fillText(lang === 'en' ? 'No Trim' : 'Süslemesiz', tx, cy + 70);
+      }
+    }
+    const rowCount = Math.ceil(equippedRows.length / 2);
+    cursorY += rowCount * (cardH + rowGap) + 6;
+  }
+
+  // 6. Accessories Chips
+  const accTags = [];
+  if (state.elytraEnabled) {
+    const capeObj = BACK_ACCESSORIES.find((c) => c.id === state.backAccessory);
+    accTags.push(
+      state.backAccessory !== 'none' && capeObj
+        ? `Elitra (${capeObj.name.replace(' Pelerini', '')})`
+        : 'Elitra'
+    );
+  } else if (state.backAccessory !== 'none') {
+    const capeObj = BACK_ACCESSORIES.find((c) => c.id === state.backAccessory);
+    if (capeObj) accTags.push(capeObj.name);
+  }
+  if (state.mainhandWeapon !== 'none') {
+    const wObj = MAINHAND_WEAPONS.find((w) => w.id === state.mainhandWeapon);
+    if (wObj) accTags.push(wObj.name.replace(' (Yeni)', ''));
+  }
+  if (state.offhandShield !== 'none') {
+    const sObj = OFFHAND_SHIELDS.find((s) => s.id === state.offhandShield);
+    if (sObj) accTags.push(sObj.name);
+  }
+
+  if (accTags.length > 0) {
+    ctx.font = '13px "Minecraft", monospace';
+    let chipX = innerX;
+    accTags.forEach((tag) => {
+      const tw = ctx.measureText(tag).width + 22;
+      if (chipX + tw > innerX + innerW) return;
+      drawRoundedRect(ctx, chipX, cursorY, tw, 32, 6);
+      ctx.fillStyle = 'rgba(179, 102, 235, 0.14)';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(179, 102, 235, 0.4)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+      ctx.fillStyle = '#e4c4ff';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tag, chipX + 11, cursorY + 16);
+      chipX += tw + 10;
+    });
+  }
+
+  // 7. Footer Strip (Code + Date)
+  const footerY = panelY + panelH - 84;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+  ctx.fillRect(innerX, footerY, innerW, 1.5);
+
+  const code = encodeDesign(state);
+  drawRoundedRect(ctx, innerX, footerY + 16, innerW, 44, 8);
+  ctx.fillStyle = '#0d0c15';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(62, 227, 220, 0.32)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  ctx.font = '15px "Minecraft", monospace';
+  ctx.fillStyle = '#8cfcf2';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(code, innerX + 16, footerY + 38);
+
+  const dateStr = formatDate(lang);
+  ctx.font = '14px "Minecraft", monospace';
+  ctx.fillStyle = '#9b99b2';
+  const dateW = ctx.measureText(dateStr).width;
+  ctx.fillText(dateStr, innerX + innerW - dateW - 16, footerY + 38);
+
+  // Subtle bottom watermark
+  ctx.font = '12px "Minecraft", monospace';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+  ctx.textBaseline = 'top';
+  const wm = 'lurall.github.io/minecraft-armor-trims';
+  const wmW = ctx.measureText(wm).width;
+  ctx.fillText(wm, Math.round((W - wmW) / 2), panelY + panelH + 14);
 
   return canvas.toDataURL('image/png');
 }
