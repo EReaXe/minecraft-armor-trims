@@ -442,6 +442,10 @@ img {
   background: rgba(12, 11, 18, 0.55);
 }
 
+.dye-section.hidden {
+  display: none;
+}
+
 .section-mini-header {
   display: flex;
   align-items: center;

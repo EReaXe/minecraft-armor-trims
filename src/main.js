@@ -806,9 +806,17 @@ function renderTopControls() {
   });
 }
 
+function updateLeatherDyeVisibility() {
+  const dyeSectionEl = document.querySelector('.dye-section');
+  if (!dyeSectionEl) return;
+  const hasLeather = ARMOR_SLOTS.some((s) => state.equipped[s.id]?.material === 'leather');
+  dyeSectionEl.classList.toggle('hidden', !hasLeather);
+}
+
 function refreshUI() {
   renderArmorInventory();
   renderEquippedHUD();
+  updateLeatherDyeVisibility();
 }
 
 // =========================================================
