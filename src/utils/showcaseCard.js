@@ -753,8 +753,8 @@ async function generatePortraitStoryCardPng(scene, state) {
   if (state.modelMode === 'player') {
     subjectTitle = state.skinDisplayName || (state.skinPreset === 'alex' ? 'Alex' : 'Steve');
     subjectTag = lang === 'en' ? 'PLAYER SKIN' : 'OYUNCU SKİNİ';
-  } else if (state.activePresetName) {
-    subjectTitle = state.activePresetName;
+  } else if (state.currentBuildLabel) {
+    subjectTitle = state.currentBuildLabel;
   }
 
   ctx.font = '28px "Minecraft", monospace';

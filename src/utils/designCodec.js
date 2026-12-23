@@ -118,7 +118,7 @@ export function decodeDesign(rawInput) {
 
   const meta = parts[1] || '000';
   const eIdx = parseInt(meta[0], 10);
-  const environment = ENV_IDS[eIdx] || 'forge';
+  const environment = ENV_IDS[eIdx] || 'village';
   const glint = meta[1] === '1';
   const poIdx = parseInt(meta[2], 10);
   const pose = POSE_IDS[poIdx] || 'classic';

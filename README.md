@@ -11,7 +11,7 @@
 
 <br />
 
-<img src="docs/screenshots/hero-studio-v3.png" alt="TrimForge 3D — Minecraft 3D Zırh Atölyesi" width="100%" />
+<img src="docs/screenshots/hero-studio-v4.png" alt="TrimForge 3D — Minecraft 3D Zırh Atölyesi" width="100%" />
 
 </div>
 
@@ -20,11 +20,11 @@
 ## ✨ Neler Yapabilirsin?
 
 ### 🪵 360° Zırh Standı & 🧑 Kendi Skininde Dene
-- Fare veya dokunmatik ekranla **360° döndür**, soldaki **`Ön / Yan / Arka`** tuşlarıyla tek tıkla açı değiştir, **5 poz** ve **4 ortam ışığı** arasında geçiş yap.
+- Fare veya dokunmatik ekranla **360° döndür**, soldaki **`Ön / Yan / Arka`** tuşlarıyla tek tıkla açı değiştir, **5 poz** ve **7 pikselli Minecraft biyom teması** *(gerçek saatli Köy, Karlı Dağ, Okyanus, Lush Caves, Deep Dark, Nether, End)* arasında geçiş yap.
 - **`🪵 Stand ↔ 🧑 Skin`** anahtarıyla Minecraft kullanıcı adını yazıp aktif skinini çek veya `64×64` / `64×32` **`.png`** yükle *(4px Klasik / 3px İnce Alex kol + 2. katman)*.
 
 <p align="center">
-  <img src="docs/screenshots/player-skin-v3.png" alt="3D Oyuncu Skini Modu (Lurall)" width="88%" />
+  <img src="docs/screenshots/player-skin-v4.png" alt="3D Oyuncu Skini Modu (Lurall)" width="88%" />
 </p>
 
 ### 🛡 Resmi 2026 Zırhlar, 18 Süsleme & Gerçek Sesler
@@ -33,7 +33,7 @@
 - **Piksel-Maskeli Büyü Parıltısı:** `✦ Büyü` yalnızca zırh piksellerinde parlar; çıplak kol/bilek veya vizöre taşmaz.
 
 <p align="center">
-  <img src="docs/screenshots/copper-armor-v3.png" alt="2026 Bakır Zırh ve Resmi Süslemeler" width="88%" />
+  <img src="docs/screenshots/copper-armor-v4.png" alt="2026 Bakır Zırh ve Resmi Süslemeler" width="88%" />
 </p>
 
 ### ⚔ Pelerin Dokulu 3D Elitra, Silahlar & Kalkanlar
@@ -41,21 +41,21 @@
 - **Elde Aksesuar:** 3D **Kılıçlar** *(Bakır Kılıç dahil)*, **Netherit Balta**, **Topuz (Mace)**, **3D Üç Dişli Mızrak** ve resmi dokulu **Klasik / Kraliyet / Nether / End Kalkanları**.
 
 <p align="center">
-  <img src="docs/screenshots/cherry-elytra-v3.png" alt="Kiraz Çiçeği Pelerinli 3D Elitra" width="88%" />
+  <img src="docs/screenshots/cherry-elytra-v4.png" alt="Kiraz Çiçeği Pelerinli 3D Elitra" width="88%" />
 </p>
 
 ### 🎴 1600×900 Yatay & 900×1600 Dikey (Story) Vitrin Kartı PNG
 - Tek tıkla **Şeffaf PNG** *(YouTube thumbnail / profil için)*, **1600×900 Yatay (16:9)** veya **900×1600 Dikey (9:16 Instagram Story)** Vitrin Kartı PNG indir — skin adı, şablona özel süslemeli zırh simgeleri, `MCZ-...` kodu ve tarih otomatik yerleşir.
 
 <p align="center">
-  <img src="docs/screenshots/showcase-card-v3.png" alt="TrimForge 3D — 1600x900 Vitrin Kartı PNG Örneği" width="88%" />
+  <img src="docs/screenshots/showcase-card-v4.png" alt="TrimForge 3D — 1600x900 Vitrin Kartı PNG Örneği" width="88%" />
 </p>
 
 ### 📱 Mobil Uyumlu & PWA
 - Telefonlarda otomatik 3 sekmeli (`🛡 Zırhlar | ✦ Süsleme | ★ Setler`) dikey düzene geçer, GPU/pil optimizasyonludur ve **Ana Ekrana Ekle (PWA)** ile uygulama gibi kurulabilir.
 
 <p align="center">
-  <img src="docs/screenshots/mobile-view-v3.png" alt="Mobil Telefon Görünümü" width="320" />
+  <img src="docs/screenshots/mobile-view-v4.png" alt="Mobil Telefon Görünümü" width="320" />
 </p>
 
 ---
