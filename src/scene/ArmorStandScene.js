@@ -94,14 +94,18 @@ export class ArmorStandScene {
   _initRenderer() {
     this.isMobile = window.innerWidth <= 900;
     this.renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !this.isMobile,
       alpha: true,
+      powerPreference: 'high-performance',
       preserveDrawingBuffer: true, // Needed for PNG screenshot export
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.isMobile ? 1.5 : 2));
+    this.renderer.setPixelRatio(this.isMobile ? 1 : Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    // Disable real-time 2nd-pass shadow maps on mobile GPUs (e.g. PowerVR GE8320) for 2x+ FPS
+    this.renderer.shadowMap.enabled = !this.isMobile;
+    if (!this.isMobile) {
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.14;
     this.container.appendChild(this.renderer.domElement);
@@ -140,9 +144,10 @@ export class ArmorStandScene {
 
     this.keyLight = new THREE.DirectionalLight('#ffcf96', 2.0);
     this.keyLight.position.set(3.2, 5.2, 3.6);
-    this.keyLight.castShadow = true;
-    const shadowSize = this.isMobile ? 512 : 1024;
-    this.keyLight.shadow.mapSize.set(shadowSize, shadowSize);
+    this.keyLight.castShadow = !this.isMobile;
+    if (!this.isMobile) {
+      this.keyLight.shadow.mapSize.set(1024, 1024);
+    }
     this.keyLight.shadow.camera.near = 0.5;
     this.keyLight.shadow.camera.far = 15;
     const d = 2.4;
