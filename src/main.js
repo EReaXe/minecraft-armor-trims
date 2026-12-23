@@ -86,6 +86,7 @@ let isRestoringHistory = false;
 function captureSnapshot() {
   return JSON.stringify({
     equipped: state.equipped,
+    currentBuildLabel: state.currentBuildLabel,
     environment: state.environment,
     pose: state.pose,
     glint: state.glint,
@@ -116,6 +117,7 @@ function restoreSnapshot(snapStr) {
   isRestoringHistory = true;
   try {
     const snap = JSON.parse(snapStr);
+    state.currentBuildLabel = snap.currentBuildLabel;
     ARMOR_SLOTS.forEach(({ id }) => {
       const piece = snap.equipped?.[id] || null;
       state.equipped[id] = piece;
@@ -210,7 +212,7 @@ function showTrimTooltip(pat, clientX, clientY) {
   const titleText = state.lang === 'en' ? `${pat.en} (${pat.name})` : `${pat.name} (${pat.en})`;
   mcTooltipEl.innerHTML = `
     <div class="mc-tt-title rarity-${pat.rarity || 'common'}">${titleText}</div>
-    <div class="mc-tt-sub">📍 ${pat.origin}</div>
+    <div class="mc-tt-sub">📍 ${state.lang === 'en' ? pat.originEn : pat.origin}</div>
     <div class="mc-tt-loc"><strong>${t('ttWhere')}</strong> ${pat.where}</div>
     <div class="mc-tt-dupe">${t('ttDupe')} ${pat.dupe}</div>
   `;
@@ -821,13 +823,14 @@ function renderMinerals() {
 }
 
 function renderTrims() {
+  const originQuery = state.trimSearchQuery.trim().toLowerCase();
   trimGridEl.innerHTML = '';
   const activeMin = getMineral(state.activeMineral);
   const mineralIcon = getVanillaMineralIconUrl(state.activeMineral);
   const query = state.trimSearchQuery.trim().toLocaleLowerCase('tr');
 
   const filtered = TRIM_PATTERNS.filter((pat) => {
-    if (!query) return true;
+    if (!query || pat.originEn.toLowerCase().includes(originQuery)) return true;
     return (
       pat.name.toLocaleLowerCase('tr').includes(query) ||
       pat.en.toLowerCase().includes(query) ||
@@ -859,7 +862,7 @@ function renderTrims() {
     nameEl.textContent = patLabel;
     const origEl = document.createElement('span');
     origEl.className = 'trim-card-origin';
-    origEl.textContent = pat.origin;
+    origEl.textContent = state.lang === 'en' ? pat.originEn : pat.origin;
     card.appendChild(nameEl);
     card.appendChild(origEl);
 
@@ -919,6 +922,8 @@ function renderTopControls() {
     btn.textContent = env.name.split(' ')[0];
     btn.title = `Ortam: ${env.name}`;
     btn.addEventListener('click', () => {
+      if (state.environment === env.id) return;
+      pushUndoSnapshot();
       soundEngine.playBiome(env.id);
       setEnvironment(env.id);
     });
@@ -934,6 +939,8 @@ function renderTopControls() {
   });
   poseSelectEl.value = state.pose;
   poseSelectEl.addEventListener('change', (e) => {
+    if (state.pose === e.target.value) return;
+    pushUndoSnapshot();
     state.pose = e.target.value;
     scene.setPose(state.pose);
     soundEngine.playClick();
@@ -1401,6 +1408,7 @@ document.getElementById('btn-autorotate').addEventListener('click', (e) => {
 });
 
 document.getElementById('btn-glint').addEventListener('click', () => {
+  pushUndoSnapshot();
   setGlint(!state.glint);
   if (state.glint) soundEngine.playEnchant();
   else soundEngine.playClick();
@@ -1726,6 +1734,14 @@ selOffhand.addEventListener('change', (e) => {
 // Undo / Redo button + Ctrl+Z / Ctrl+Y shortcuts
 document.getElementById('btn-undo').addEventListener('click', performUndo);
 window.addEventListener('keydown', (e) => {
+  const dialog = document.querySelector('.modal-backdrop:not(.hidden)');
+  if (dialog) {
+    // The tutorial handles Escape and slide navigation separately.
+    if (e.key === 'Escape' && dialog.id !== 'tutorial-modal') {
+      dialog.classList.add('hidden');
+    }
+    return;
+  }
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
@@ -2044,8 +2060,10 @@ function loadSavedSlots() {
 function persistSavedSlots(slots) {
   try {
     localStorage.setItem(SAVED_SLOTS_KEY, JSON.stringify(slots));
+    return true;
   } catch {
-    // ignore storage quota errors
+    showToast(t('storageError'), '#e84a5f');
+    return false;
   }
 }
 
@@ -2060,7 +2078,8 @@ function summarizeCurrentDesign() {
   return `${matName} (${eq.length} Parça)`;
 }
 
-function applyDecodedDesign(decoded, label = 'Tasarım') {
+function applyDecodedDesign(decoded, label = 'Tasarım', recordHistory = true) {
+  if (recordHistory) pushUndoSnapshot();
   state.currentBuildLabel = label !== 'Kod Tasarımı' && label !== 'Paylaşılan Tasarım' ? label : '';
   let firstDye = null;
   ARMOR_SLOTS.forEach(({ id }) => {
@@ -2105,10 +2124,13 @@ function renderSavedSlots() {
     card.className = 'saved-slot-card' + (slotData ? ' filled' : '');
 
     if (slotData) {
-      card.innerHTML = `
-        <span class="preset-title">${slotData.name}</span>
-        <span class="preset-sub">${slotData.summary}</span>
-      `;
+      const title = document.createElement('span');
+      title.className = 'preset-title';
+      title.textContent = slotData.name;
+      const summary = document.createElement('span');
+      summary.className = 'preset-sub';
+      summary.textContent = slotData.summary;
+      card.append(title, summary);
       card.addEventListener('click', () => {
         try {
           const decoded = decodeDesign(slotData.code);
@@ -2144,7 +2166,7 @@ function renderSavedSlots() {
         ev.stopPropagation();
         const next = loadSavedSlots();
         next[idx] = null;
-        persistSavedSlots(next);
+        if (!persistSavedSlots(next)) return;
         soundEngine.playUnequip();
         renderSavedSlots();
       });
@@ -2168,7 +2190,7 @@ function renderSavedSlots() {
         const code = encodeDesign(state);
         const next = loadSavedSlots();
         next[idx] = { name, summary: summarizeCurrentDesign(), code };
-        persistSavedSlots(next);
+        if (!persistSavedSlots(next)) return;
         saveSlotNameInput.value = '';
         soundEngine.playTrimApply();
         showToast(`"${name}" Slot #${idx + 1}'e kaydedildi!`, '#3ee3dc');
@@ -2319,7 +2341,7 @@ const urlKod = new URLSearchParams(window.location.search).get('kod');
 if (urlKod) {
   try {
     const decoded = decodeDesign(urlKod);
-    applyDecodedDesign(decoded, 'Paylaşılan Tasarım');
+    applyDecodedDesign(decoded, 'Paylaşılan Tasarım', false);
   } catch {
     showToast('URL içindeki tasarım kodu geçersiz.', '#e84a5f');
   }

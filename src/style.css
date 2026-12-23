@@ -391,7 +391,7 @@ img {
 
 .panel-title-group h2 {
   font-family: var(--font-pixel);
-  font-size: 15px;
+  font-size: 16px;
   letter-spacing: 0.5px;
   margin-top: 3px;
   color: #fff;
@@ -401,7 +401,7 @@ img {
 .mc-badge {
   display: inline-block;
   font-family: var(--font-pixel);
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 0.9px;
   padding: 2px 6px;
   border-radius: 2px;
@@ -500,7 +500,7 @@ img {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: #f0eef8;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.85);
@@ -526,7 +526,7 @@ img {
 
 .full-set-btn {
   font-family: var(--font-pixel);
-  font-size: 10px;
+  font-size: 11px;
   padding: 3px 7px;
   background: transparent;
   border: 1px solid transparent;
@@ -575,8 +575,8 @@ img {
 }
 
 .mc-slot img {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
   filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
 }
 
@@ -584,7 +584,7 @@ img {
   position: absolute;
   bottom: 2px;
   right: 3px;
-  font-size: 8px;
+  font-size: 9px;
   color: rgba(255, 255, 255, 0.45);
   font-weight: 600;
   pointer-events: none;
@@ -610,7 +610,7 @@ img {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.6px;
@@ -831,7 +831,7 @@ img {
   border-radius: 2px;
   color: #e6e4f2;
   font-family: var(--font-ui);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   padding: 0 9px;
   cursor: pointer;
@@ -987,7 +987,7 @@ img {
 }
 
 .hud-empty-label {
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.26);
   text-transform: uppercase;
@@ -1241,7 +1241,7 @@ img {
   background: rgba(18, 17, 26, 0.92);
   color: #e6e4f2;
   font-family: var(--font-ui);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   text-shadow: 1px 1px 0 rgba(0, 0, 0, 0.75);
@@ -1290,7 +1290,7 @@ img {
    ========================================= */
 .mini-apply-btn {
   font-family: var(--font-pixel);
-  font-size: 9px;
+  font-size: 10px;
   padding: 6px 8px;
   background: rgba(179, 102, 235, 0.18);
   border: 1px solid rgba(179, 102, 235, 0.5);
@@ -1372,8 +1372,8 @@ img {
 }
 
 .mineral-btn img {
-  width: 30px;
-  height: 30px;
+  width: 34px;
+  height: 34px;
 }
 
 /* Trim Templates Grid */
@@ -1396,7 +1396,7 @@ img {
   border: none;
   background: transparent;
   color: var(--text-muted);
-  font-size: 9.5px;
+  font-size: 10.5px;
   font-weight: 700;
   padding: 3px 6px;
   border-radius: 3px;
@@ -1415,7 +1415,7 @@ img {
 .trim-search-input {
   width: 100%;
   height: 26px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .trim-empty-msg {
@@ -1544,20 +1544,21 @@ img {
 }
 
 .trim-card img {
-  width: 34px;
-  height: 34px;
+  width: 38px;
+  height: 38px;
   filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.65));
 }
 
 .trim-card-name {
-  font-size: 10.5px;
+  overflow-wrap: anywhere;
+  font-size: 11.5px;
   font-weight: 700;
   color: #ebe9f7;
   line-height: 1.1;
 }
 
 .trim-card-origin {
-  font-size: 8.5px;
+  font-size: 10px;
   color: var(--text-muted);
   line-height: 1.1;
 }
@@ -1684,14 +1685,14 @@ img {
 
 .preset-title {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: #f2f0fa;
 }
 
 .preset-sub {
   display: block;
-  font-size: 9.5px;
+  font-size: 10.5px;
   color: var(--text-muted);
   margin-top: 2px;
   white-space: nowrap;
@@ -2465,6 +2466,30 @@ img {
   display: none;
 }
 
+/* Scale desktop controls while keeping the WebGL canvas at native resolution.
+   Reserve at least 1536 × 720 logical pixels for the three-column layout. */
+@supports (zoom: 1.25) and (opacity: tan(atan2(1px, 1px))) {
+  @media (min-width: 1536px) and (min-height: 720px) and (pointer: fine) {
+    .studio-shell {
+      --gui-scale: clamp(1, min(tan(atan2(100vw, 1536px)), tan(atan2(100vh, 720px))), 1.5);
+      grid-template-columns: calc(274px * var(--gui-scale)) 1fr calc(306px * var(--gui-scale));
+    }
+
+    .panel {
+      height: 100%;
+    }
+
+    .panel,
+    .stage-topbar,
+    .equipped-hud,
+    .stage-bottombar,
+    .drop-banner,
+    .toast-area {
+      zoom: var(--gui-scale);
+    }
+  }
+}
+
 /* Responsive fallback for narrower desktop windows */
 @media (max-width: 1200px) {
   .studio-shell {
@@ -2621,7 +2646,7 @@ img {
   .mc-select,
   .icon-btn {
     height: 27px;
-    font-size: 9.5px;
+    font-size: 10.5px;
     padding: 0 6px;
   }
 
@@ -2636,7 +2661,7 @@ img {
   }
 
   .hud-label {
-    font-size: 7px;
+    font-size: 8px;
   }
 
   .equipped-slots {
@@ -2731,7 +2756,7 @@ img {
 
   .action-btn {
     padding: 6px 10px;
-    font-size: 10px;
+    font-size: 11px;
   }
 
   .drop-banner {
@@ -2881,7 +2906,7 @@ img {
   }
 
   .panel-title-group h2 {
-    font-size: 12px;
+    font-size: 13px;
     margin-top: 0;
   }
 
@@ -2923,8 +2948,8 @@ img {
   }
 
   .mc-slot img {
-    width: 30px;
-    height: 30px;
+    width: 34px;
+    height: 34px;
   }
 
   .dye-section {
@@ -2946,8 +2971,8 @@ img {
   }
 
   .mineral-btn img {
-    width: 24px;
-    height: 24px;
+    width: 28px;
+    height: 28px;
   }
 
   .trim-search-row {
@@ -2957,7 +2982,7 @@ img {
 .trim-search-input {
   width: 100%;
   height: 26px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .trim-empty-msg {
@@ -3060,8 +3085,8 @@ img {
   }
 
   .trim-card img {
-    width: 28px;
-    height: 28px;
+    width: 32px;
+    height: 32px;
   }
 
   .trim-card-origin {
