@@ -23,6 +23,7 @@ import {
   getVanillaMineralIconUrl,
   getVanillaTrimIconUrl,
   getTintedLeatherIconDataUrl,
+  getTrimmedArmorIconDataUrl,
 } from './textures/mcAssetsApi.js';
 import { ArmorStandScene } from './scene/ArmorStandScene.js';
 import {
@@ -625,9 +626,9 @@ function renderEquippedHUD() {
       hudImg.onerror = () => { hudImg.src = fallbackUrl; };
       el.appendChild(hudImg);
 
-      if (piece.material === 'leather') {
-        getTintedLeatherIconDataUrl(slotObj.id, piece.dye)
-          .then((tinted) => { hudImg.src = tinted; })
+      if (piece.material === 'leather' || piece.trim) {
+        getTrimmedArmorIconDataUrl(slotObj.id, piece.material, piece.trim?.material || null, piece.dye)
+          .then((trimmedUrl) => { hudImg.src = trimmedUrl; })
           .catch(() => {});
       }
 

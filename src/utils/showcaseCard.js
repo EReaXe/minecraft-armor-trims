@@ -9,7 +9,11 @@ import {
   ENVIRONMENTS,
   LEATHER_DYES,
 } from '../data/minecraftData.js';
-import { getVanillaArmorIconUrl, getTintedLeatherIconDataUrl } from '../textures/mcAssetsApi.js';
+import {
+  getVanillaArmorIconUrl,
+  getTintedLeatherIconDataUrl,
+  getTrimmedArmorIconDataUrl,
+} from '../textures/mcAssetsApi.js';
 import { getArmorIcon } from '../textures/pixelArtGenerator.js';
 import { encodeDesign } from './designCodec.js';
 import { TRANSLATIONS } from '../i18n/translations.js';
@@ -308,12 +312,15 @@ export async function generateShowcaseCardPng(scene, state) {
       ctx.lineWidth = 2;
       ctx.stroke();
 
-      // Load crisp 16x16 vanilla armor icon (or tinted leather)
+      // Load crisp 16x16 vanilla armor icon with live trim overlay (and leather dye if applicable)
       let iconUrl;
-      if (piece.material === 'leather') {
-        iconUrl = await getTintedLeatherIconDataUrl(slotObj.id, piece.dye).catch(() =>
-          getArmorIcon(slotObj.id, 'leather', piece.dye)
-        );
+      if (piece.material === 'leather' || piece.trim) {
+        iconUrl = await getTrimmedArmorIconDataUrl(
+          slotObj.id,
+          piece.material,
+          piece.trim?.material || null,
+          piece.dye
+        ).catch(() => getArmorIcon(slotObj.id, piece.material, piece.dye));
       } else {
         iconUrl = getVanillaArmorIconUrl(slotObj.id, piece.material);
       }

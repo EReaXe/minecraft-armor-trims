@@ -109,6 +109,65 @@ export async function getTintedLeatherIconDataUrl(slot, dyeHex) {
   return canvas.toDataURL();
 }
 
+const trimmedIconCache = new Map();
+
+/**
+ * Composites the official 16x16 vanilla armor item icon (including dyed leather)
+ * with the official Minecraft `trims/items/${slot}_trim.png` overlay recolored
+ * to the exact trim mineral palette (just like in-game inventory icons!).
+ */
+export async function getTrimmedArmorIconDataUrl(slot, materialId, trimMaterialId, dyeHex = null) {
+  const cacheKey = `${slot}|${materialId}|${trimMaterialId || ''}|${dyeHex || ''}`;
+  if (trimmedIconCache.has(cacheKey)) {
+    return trimmedIconCache.get(cacheKey);
+  }
+
+  const { canvas, ctx } = makeCanvas(16, 16);
+
+  if (materialId === 'leather') {
+    const tintedUrl = await getTintedLeatherIconDataUrl(slot, dyeHex);
+    const tintedImg = await loadImage(tintedUrl);
+    ctx.drawImage(tintedImg, 0, 0, 16, 16);
+  } else {
+    const baseImg = await loadImage(getVanillaArmorIconUrl(slot, materialId));
+    ctx.drawImage(baseImg, 0, 0, 16, 16);
+  }
+
+  if (trimMaterialId) {
+    const trimItemUrl = `${MC_ASSETS_BASE}/trims/items/${slot}_trim.png`;
+    const trimImg = await loadImage(trimItemUrl).catch(() => null);
+    if (trimImg) {
+      const { canvas: tCanvas, ctx: tCtx } = makeCanvas(16, 16);
+      tCtx.drawImage(trimImg, 0, 0, 16, 16);
+      const tData = tCtx.getImageData(0, 0, 16, 16);
+      const td = tData.data;
+      const { hi, mid, lo } = getTrimColorStops(trimMaterialId, materialId);
+
+      for (let i = 0; i < td.length; i += 4) {
+        if (td[i + 3] < 20) continue;
+        const lum = (td[i] + td[i + 1] + td[i + 2]) / (3 * 255);
+        if (lum >= 0.5) {
+          const t = (lum - 0.5) * 2;
+          td[i] = lerpChannel(mid.r, hi.r, t);
+          td[i + 1] = lerpChannel(mid.g, hi.g, t);
+          td[i + 2] = lerpChannel(mid.b, hi.b, t);
+        } else {
+          const t = lum * 2;
+          td[i] = lerpChannel(lo.r, mid.r, t);
+          td[i + 1] = lerpChannel(lo.g, mid.g, t);
+          td[i + 2] = lerpChannel(lo.b, mid.b, t);
+        }
+      }
+      tCtx.putImageData(tData, 0, 0);
+      ctx.drawImage(tCanvas, 0, 0, 16, 16);
+    }
+  }
+
+  const dataUrl = canvas.toDataURL();
+  trimmedIconCache.set(cacheKey, dataUrl);
+  return dataUrl;
+}
+
 // =========================================================
 // OFFICIAL 2026 VANILLA 64x32 HUMANOID ARMOR + TRIM COMPOSITOR
 // =========================================================
