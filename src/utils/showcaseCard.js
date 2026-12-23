@@ -115,21 +115,51 @@ export async function generateShowcaseCardPng(scene, state) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // 2. Capture & Draw Dedicated Unclipped 1000x1000 3D Portrait on the Left Stage
+  // 2. Capture, auto-crop tight alpha bounds, and draw big & centered on the Left Stage
   const raw3dUrl = scene.captureScreenshot({ transparent: true, envId: state.environment, forCard: true });
   const renderImg = await loadImg(raw3dUrl);
   if (renderImg) {
-    const stageX = 24;
-    const stageY = 24;
-    const stageW = 868;
-    const stageH = 852;
-    const scale = Math.min(stageW / renderImg.width, stageH / renderImg.height);
-    const dw = renderImg.width * scale;
-    const dh = renderImg.height * scale;
+    // Measure exact non-transparent pixel bounds so every pose & zoom fills the card heroically!
+    const tmp = document.createElement('canvas');
+    tmp.width = renderImg.width;
+    tmp.height = renderImg.height;
+    const tCtx = tmp.getContext('2d');
+    tCtx.drawImage(renderImg, 0, 0);
+    const pxData = tCtx.getImageData(0, 0, tmp.width, tmp.height).data;
+
+    let minX = tmp.width;
+    let minY = tmp.height;
+    let maxX = 0;
+    let maxY = 0;
+    for (let y = 0; y < tmp.height; y += 2) {
+      for (let x = 0; x < tmp.width; x += 2) {
+        if (pxData[(y * tmp.width + x) * 4 + 3] > 12) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    const pad = 12;
+    const sx = minX < maxX ? Math.max(0, minX - pad) : 0;
+    const sy = minY < maxY ? Math.max(0, minY - pad) : 0;
+    const sw = minX < maxX ? Math.min(tmp.width - sx, maxX - minX + pad * 2) : tmp.width;
+    const sh = minY < maxY ? Math.min(tmp.height - sy, maxY - minY + pad * 2) : tmp.height;
+
+    const stageX = 48;
+    const stageY = 42;
+    const stageW = 810;
+    const stageH = 770;
+    const scale = Math.min(stageW / sw, stageH / sh);
+    const dw = sw * scale;
+    const dh = sh * scale;
     const dx = stageX + (stageW - dw) / 2;
     const dy = stageY + (stageH - dh) / 2;
+
     ctx.imageSmoothingEnabled = true;
-    ctx.drawImage(renderImg, dx, dy, dw, dh);
+    ctx.drawImage(renderImg, sx, sy, sw, sh, dx, dy, dw, dh);
   }
 
   // Left-stage subtle bottom pill (Environment • Pose • Glint)

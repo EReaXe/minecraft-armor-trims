@@ -966,11 +966,14 @@ export class ArmorStandScene {
       this.camera.aspect = 1;
       this.camera.updateProjectionMatrix();
 
-      // Pull back gently along the current viewing direction to guarantee full-weapon clearance
+      // Lock consistent ideal portrait distance along the user's current viewing angle
+      // so zooming in/out on screen never makes the Showcase Card character too small or clipped!
       const offset = this.camera.position.clone().sub(this.controls.target);
-      const minDist = forCard ? 4.45 : 4.2;
-      if (offset.length() < minDist) {
-        offset.setLength(minDist);
+      if (forCard) {
+        offset.setLength(4.55);
+        this.camera.position.copy(this.controls.target).add(offset);
+      } else if (offset.length() < 4.2) {
+        offset.setLength(4.2);
         this.camera.position.copy(this.controls.target).add(offset);
       }
       this.camera.lookAt(this.controls.target);
