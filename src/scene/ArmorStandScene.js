@@ -82,12 +82,13 @@ export class ArmorStandScene {
   }
 
   _initRenderer() {
+    this.isMobile = window.innerWidth <= 900;
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
       preserveDrawingBuffer: true, // Needed for PNG screenshot export
     });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.isMobile ? 1.5 : 2));
     this.renderer.setSize(this.container.clientWidth, this.container.clientHeight);
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -130,7 +131,8 @@ export class ArmorStandScene {
     this.keyLight = new THREE.DirectionalLight('#ffcf96', 2.0);
     this.keyLight.position.set(3.2, 5.2, 3.6);
     this.keyLight.castShadow = true;
-    this.keyLight.shadow.mapSize.set(1024, 1024);
+    const shadowSize = this.isMobile ? 512 : 1024;
+    this.keyLight.shadow.mapSize.set(shadowSize, shadowSize);
     this.keyLight.shadow.camera.near = 0.5;
     this.keyLight.shadow.camera.far = 15;
     const d = 2.4;
@@ -956,6 +958,7 @@ export class ArmorStandScene {
 
   _animate() {
     requestAnimationFrame(() => this._animate());
+    if (document.hidden) return;
     const dt = Math.min(this.clock.getDelta(), 0.05);
     const elapsed = this.clock.getElapsedTime();
 
