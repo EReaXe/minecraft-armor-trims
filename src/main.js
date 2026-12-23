@@ -720,6 +720,10 @@ function renderEquippedHUD() {
         el.appendChild(clearTrimBtn);
       }
 
+      el.addEventListener('click', () => {
+        applyTrimToSlot(slotObj.id, state.activeTrimPattern, state.activeMineral);
+      });
+
       const removeBtn = document.createElement('button');
       removeBtn.className = 'hud-remove-btn';
       removeBtn.textContent = '×';
@@ -999,16 +1003,26 @@ function attachDraggable(el, payload) {
       soundEngine.playMineralSelect(payload.mineral);
       renderMinerals();
       renderTrims();
+      if (state.trimDropMode === 'all') {
+        const trimmed = ARMOR_SLOTS.map((s) => s.id).filter((id) => !!state.equipped[id]?.trim);
+        if (trimmed.length > 0) {
+          trimmed.forEach((slot) => applyTrimToSlot(slot, state.equipped[slot].trim.pattern, payload.mineral, true));
+          soundEngine.playTrimApply();
+          showToast(`Tüm süslemeler ${getMineral(payload.mineral).name} rengine çevrildi!`, getMineral(payload.mineral).uiColor);
+        }
+      }
     } else if (payload.type === 'trim') {
       state.activeTrimPattern = payload.pattern;
       soundEngine.playTrimSelect(payload.pattern);
       renderTrims();
-      const anyEquipped = ARMOR_SLOTS.some((s) => !!state.equipped[s.id]);
-      if (anyEquipped && state.trimDropMode === 'all') {
+      const eq = ARMOR_SLOTS.map((s) => s.id).filter((id) => !!state.equipped[id]);
+      if (eq.length > 0 && state.trimDropMode === 'all') {
         applyTrimToAllEquipped(payload.pattern, state.activeMineral);
+      } else if (eq.length === 1) {
+        applyTrimToSlot(eq[0], payload.pattern, state.activeMineral);
       } else {
         showToast(
-          `"${getPattern(payload.pattern).name}" seçildi!`,
+          `"${getPattern(payload.pattern).name}" seçildi — uygulamak için soldaki zırh parçasına tıkla!`,
           getMineral(state.activeMineral).uiColor
         );
       }
@@ -1136,17 +1150,26 @@ window.addEventListener('pointerup', (e) => {
       soundEngine.playMineralSelect(p.mineral);
       renderMinerals();
       renderTrims();
+      if (state.trimDropMode === 'all') {
+        const trimmed = ARMOR_SLOTS.map((s) => s.id).filter((id) => !!state.equipped[id]?.trim);
+        if (trimmed.length > 0) {
+          trimmed.forEach((slot) => applyTrimToSlot(slot, state.equipped[slot].trim.pattern, p.mineral, true));
+          soundEngine.playTrimApply();
+          showToast(`Tüm süslemeler ${getMineral(p.mineral).name} rengine çevrildi!`, getMineral(p.mineral).uiColor);
+        }
+      }
     } else if (p.type === 'trim') {
       state.activeTrimPattern = p.pattern;
       soundEngine.playTrimSelect(p.pattern);
       renderTrims();
-      // If user clicks a trim and armor is equipped, hint or apply if in 'all' mode
-      const anyEquipped = ARMOR_SLOTS.some((s) => !!state.equipped[s.id]);
-      if (anyEquipped && state.trimDropMode === 'all') {
+      const eq = ARMOR_SLOTS.map((s) => s.id).filter((id) => !!state.equipped[id]);
+      if (eq.length > 0 && state.trimDropMode === 'all') {
         applyTrimToAllEquipped(p.pattern, state.activeMineral);
+      } else if (eq.length === 1) {
+        applyTrimToSlot(eq[0], p.pattern, state.activeMineral);
       } else {
         showToast(
-          `"${getPattern(p.pattern).name}" seçildi — zırhın üstüne sürükleyip bırak!`,
+          `"${getPattern(p.pattern).name}" seçildi — zırha sürükle veya soldaki parçaya tıkla!`,
           getMineral(state.activeMineral).uiColor
         );
       }
