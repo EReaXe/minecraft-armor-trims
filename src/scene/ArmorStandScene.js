@@ -949,7 +949,52 @@ export class ArmorStandScene {
     });
   }
 
-  captureScreenshot({ transparent = false, envId = 'forge' } = {}) {
+  captureScreenshot({ transparent = false, envId = 'forge', forCard = false } = {}) {
+    const prevSize = new THREE.Vector2();
+    this.renderer.getSize(prevSize);
+    const prevPixelRatio = this.renderer.getPixelRatio();
+    const prevAspect = this.camera.aspect;
+    const prevCamPos = this.camera.position.clone();
+    const prevAmbient = this.ambientLight.intensity;
+    const prevKey = this.keyLight.intensity;
+
+    // For Showcase Card / Transparent export: render a dedicated wide 1000x1000 square frame
+    // with slightly wider framing so long weapons (sword tips, trident, shield, elytra) NEVER clip!
+    if (forCard || transparent) {
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(1000, 1000, false);
+      this.camera.aspect = 1;
+      this.camera.updateProjectionMatrix();
+
+      // Pull back gently along the current viewing direction to guarantee full-weapon clearance
+      const offset = this.camera.position.clone().sub(this.controls.target);
+      const minDist = forCard ? 4.45 : 4.2;
+      if (offset.length() < minDist) {
+        offset.setLength(minDist);
+        this.camera.position.copy(this.controls.target).add(offset);
+      }
+      this.camera.lookAt(this.controls.target);
+
+      // Gentle clarity boost for dark atmospheres so the character pops vividly on cards
+      if (forCard) {
+        this.ambientLight.intensity = prevAmbient * 1.28;
+        this.keyLight.intensity = prevKey * 1.18;
+      }
+    }
+
+    const restore = () => {
+      if (forCard || transparent) {
+        this.renderer.setPixelRatio(prevPixelRatio);
+        this.renderer.setSize(prevSize.x, prevSize.y, false);
+        this.camera.aspect = prevAspect;
+        this.camera.position.copy(prevCamPos);
+        this.camera.updateProjectionMatrix();
+        this.ambientLight.intensity = prevAmbient;
+        this.keyLight.intensity = prevKey;
+        this.controls.update();
+      }
+    };
+
     if (transparent) {
       const prevPed = this.pedestalGroup.visible;
       const prevPart = this.ambientParticles.visible;
@@ -959,6 +1004,7 @@ export class ArmorStandScene {
       const dataUrl = this.renderer.domElement.toDataURL('image/png');
       this.pedestalGroup.visible = prevPed;
       this.ambientParticles.visible = prevPart;
+      restore();
       this.renderer.render(this.scene, this.camera);
       return dataUrl;
     }
@@ -983,6 +1029,8 @@ export class ArmorStandScene {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, out.width, out.height);
     ctx.drawImage(glCanvas, 0, 0);
+    restore();
+    this.renderer.render(this.scene, this.camera);
     return out.toDataURL('image/png');
   }
 

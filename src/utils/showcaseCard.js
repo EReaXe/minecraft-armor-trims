@@ -85,9 +85,10 @@ export async function generateShowcaseCardPng(scene, state) {
   ctx.fillStyle = bgGrad;
   ctx.fillRect(0, 0, W, H);
 
-  // Subtle ambient rim glow behind the 3D subject
-  const glowGrad = ctx.createRadialGradient(450, 440, 30, 450, 440, 380);
-  glowGrad.addColorStop(0, `${accentColor}26`);
+  // Subtle ambient rim glow behind the 3D subject (brighter so dark armor/End scenes pop clearly!)
+  const glowGrad = ctx.createRadialGradient(456, 435, 40, 456, 435, 410);
+  glowGrad.addColorStop(0, `${accentColor}42`);
+  glowGrad.addColorStop(0.6, `${accentColor}16`);
   glowGrad.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = glowGrad;
   ctx.fillRect(0, 0, 920, H);
@@ -114,15 +115,15 @@ export async function generateShowcaseCardPng(scene, state) {
   ctx.lineWidth = 2;
   ctx.stroke();
 
-  // 2. Capture & Draw Live 3D Render on the Left Stage (x: 40..880, y: 40..860)
-  const raw3dUrl = scene.captureScreenshot({ transparent: true, envId: state.environment });
+  // 2. Capture & Draw Dedicated Unclipped 1000x1000 3D Portrait on the Left Stage
+  const raw3dUrl = scene.captureScreenshot({ transparent: true, envId: state.environment, forCard: true });
   const renderImg = await loadImg(raw3dUrl);
   if (renderImg) {
-    const stageX = 36;
-    const stageY = 36;
-    const stageW = 840;
-    const stageH = 828;
-    const scale = Math.min(stageW / renderImg.width, stageH / renderImg.height) * 1.06;
+    const stageX = 24;
+    const stageY = 24;
+    const stageW = 868;
+    const stageH = 852;
+    const scale = Math.min(stageW / renderImg.width, stageH / renderImg.height);
     const dw = renderImg.width * scale;
     const dh = renderImg.height * scale;
     const dx = stageX + (stageW - dw) / 2;
