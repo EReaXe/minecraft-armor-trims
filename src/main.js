@@ -514,10 +514,10 @@ function setEnvironment(envId) {
 if (biomeCanvasA && biomeCtxA) {
   drawActiveBiomeFrame(state.environment);
   setInterval(() => {
-    if (document.hidden) return;
-    biomeBackdropTime += 0.14;
+    if (document.hidden || drag.active) return;
+    biomeBackdropTime += 0.22;
     drawActiveBiomeFrame(state.environment);
-  }, 160);
+  }, 260);
 }
 
 function setGlint(enabled) {

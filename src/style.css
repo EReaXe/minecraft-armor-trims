@@ -259,9 +259,9 @@ img {
   flex-direction: column;
   height: 100vh;
   background: var(--panel-bg);
-  backdrop-filter: blur(14px);
   z-index: 10;
   overflow: hidden;
+  contain: layout style;
   transition: background 0.65s ease, border-color 0.65s ease;
 }
 
