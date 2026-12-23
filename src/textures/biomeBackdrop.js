@@ -793,80 +793,68 @@ function renderEnd(ctx, time) {
     ctx.fillRect(sx, sy, 1, 1);
   }
 
-  // Authentic Minecraft End City Architecture (Stepped Purpur + End Stone Brick Towers, Bridge & End Ship!)
-  // Floating End Stone island base
-  px(ctx, 174, 118, 86, 6, '#d9d3a3');
-  px(ctx, 180, 124, 74, 5, '#bfb888');
-  px(ctx, 190, 129, 54, 4, '#968f66');
-  px(ctx, 202, 133, 30, 3, '#736e4d');
+  // Compact, well-proportioned distant Minecraft End City + Floating End Ship
+  // Floating End Stone island base (right-background horizon)
+  px(ctx, 198, 118, 56, 4, '#d9d3a3');
+  px(ctx, 204, 122, 44, 4, '#bfb888');
+  px(ctx, 212, 126, 28, 3, '#968f66');
 
-  // 1. Base Entrance Chamber (End Stone Bricks + Purpur Corner Pillars + Archway)
-  px(ctx, 204, 96, 30, 22, '#cfc99b');
-  px(ctx, 204, 96, 4, 22, '#9c6ba8');  // Left purpur pillar
-  px(ctx, 230, 96, 4, 22, '#9c6ba8');  // Right purpur pillar
-  px(ctx, 204, 94, 30, 3, '#b885c7');  // Purpur cornice
-  px(ctx, 215, 106, 8, 12, '#1f0e2b'); // Dark entrance archway
-  px(ctx, 213, 106, 2, 4, '#fff8d6');  // Glowing End Rods flanking door
-  px(ctx, 223, 106, 2, 4, '#fff8d6');
+  // 1. Base Entrance Chamber
+  px(ctx, 216, 104, 20, 14, '#cfc99b');
+  px(ctx, 216, 104, 3, 14, '#9c6ba8');
+  px(ctx, 233, 104, 3, 14, '#9c6ba8');
+  px(ctx, 216, 102, 20, 2, '#b885c7');
+  px(ctx, 223, 110, 6, 8, '#1f0e2b');
+  px(ctx, 221, 110, 2, 3, '#fff8d6');
+  px(ctx, 229, 110, 2, 3, '#fff8d6');
 
-  // 2. Narrow Middle Shaft (Iconic End City stepped silhouette)
-  px(ctx, 211, 66, 16, 28, '#cfc99b');
-  px(ctx, 211, 66, 3, 28, '#9c6ba8');
-  px(ctx, 224, 66, 3, 28, '#9c6ba8');
-  px(ctx, 214, 74, 10, 2, '#875794');  // Horizontal purpur band
-  px(ctx, 214, 84, 10, 2, '#875794');
-  px(ctx, 217, 77, 4, 5, '#2b143b');   // Window
-  px(ctx, 218, 78, 2, 3, '#fff5bd');   // End Rod glow inside
+  // 2. Narrow Middle Shaft
+  px(ctx, 221, 86, 10, 16, '#cfc99b');
+  px(ctx, 221, 86, 2, 16, '#9c6ba8');
+  px(ctx, 229, 86, 2, 16, '#9c6ba8');
+  px(ctx, 223, 92, 6, 2, '#875794');
+  px(ctx, 225, 95, 2, 3, '#fff5bd');
 
-  // 3. Widened Upper "Fat Tower" Overhang Chamber (Signature End City look!)
-  px(ctx, 201, 44, 36, 22, '#cfc99b');
-  px(ctx, 201, 44, 5, 22, '#9c6ba8');
-  px(ctx, 232, 44, 5, 22, '#9c6ba8');
-  px(ctx, 201, 62, 36, 4, '#875794');  // Lower purpur overhang trim
-  px(ctx, 199, 41, 40, 4, '#b885c7');  // Upper purpur roof ledge
-  // Stepped Pagoda Purpur Roof Crown
-  px(ctx, 204, 35, 30, 6, '#9c6ba8');
-  px(ctx, 209, 30, 20, 5, '#b885c7');
-  px(ctx, 214, 25, 10, 5, '#875794');
-  px(ctx, 218, 20, 2, 5, '#fff8d6');   // Top glowing End Rod spire!
-  // Windows & Hanging Magenta Banners on Fat Tower
-  px(ctx, 210, 50, 4, 6, '#2b143b');
-  px(ctx, 211, 51, 2, 4, '#fff5bd');
-  px(ctx, 224, 50, 4, 6, '#2b143b');
-  px(ctx, 225, 51, 2, 4, '#fff5bd');
-  px(ctx, 202, 46, 3, 9, '#d93bc6');   // Left magenta banner
-  px(ctx, 233, 46, 3, 9, '#d93bc6');   // Right magenta banner
+  // 3. Stepped Upper "Fat Tower" Overhang Chamber + Pagoda Roof
+  px(ctx, 214, 72, 24, 14, '#cfc99b');
+  px(ctx, 214, 72, 3, 14, '#9c6ba8');
+  px(ctx, 235, 72, 3, 14, '#9c6ba8');
+  px(ctx, 214, 84, 24, 2, '#875794');
+  px(ctx, 212, 70, 28, 2, '#b885c7');
+  px(ctx, 216, 66, 20, 4, '#9c6ba8');
+  px(ctx, 220, 63, 12, 3, '#b885c7');
+  px(ctx, 225, 59, 2, 4, '#fff8d6'); // Top End Rod spire
+  // Windows & Magenta Banners
+  px(ctx, 220, 76, 3, 4, '#2b143b');
+  px(ctx, 221, 77, 1, 2, '#fff5bd');
+  px(ctx, 229, 76, 3, 4, '#2b143b');
+  px(ctx, 230, 77, 1, 2, '#fff5bd');
+  px(ctx, 215, 73, 2, 6, '#d93bc6');
+  px(ctx, 235, 73, 2, 6, '#d93bc6');
 
   // 4. Purpur Bridge + Left Watchtower
-  px(ctx, 185, 76, 26, 4, '#9c6ba8');
-  px(ctx, 185, 74, 26, 2, '#cfc99b');  // Bridge deck
-  px(ctx, 178, 56, 14, 26, '#cfc99b');
-  px(ctx, 178, 56, 3, 26, '#9c6ba8');
-  px(ctx, 189, 56, 3, 26, '#9c6ba8');
-  px(ctx, 176, 52, 18, 4, '#b885c7');
-  px(ctx, 180, 48, 10, 4, '#875794');
-  px(ctx, 183, 62, 4, 5, '#fff5bd');
+  px(ctx, 204, 92, 17, 3, '#9c6ba8');
+  px(ctx, 204, 91, 17, 1, '#cfc99b');
+  px(ctx, 198, 79, 10, 17, '#cfc99b');
+  px(ctx, 198, 79, 2, 17, '#9c6ba8');
+  px(ctx, 206, 79, 2, 17, '#9c6ba8');
+  px(ctx, 197, 77, 12, 2, '#b885c7');
+  px(ctx, 200, 74, 6, 3, '#875794');
+  px(ctx, 202, 83, 2, 3, '#fff5bd');
 
-  // 5. Floating End Ship (Purpur Hull, End Stone Trim, Dragon Head Prow & Mast!)
-  const shipBob = Math.round(Math.sin(time * 1.1) * 1.5);
-  const sy = 44 + shipBob;
-  // Hull + stepped keel
-  px(ctx, 114, sy + 9, 36, 6, '#875794');
-  px(ctx, 116, sy + 7, 32, 2, '#cfc99b'); // End stone deck rim
-  px(ctx, 118, sy + 15, 28, 3, '#633c6e');
-  px(ctx, 124, sy + 18, 16, 2, '#4a2a54');
-  // Dragon Head prow on front-left!
-  px(ctx, 108, sy + 7, 6, 4, '#1c1824');
-  px(ctx, 109, sy + 8, 1, 1, '#e84aff');  // Glowing purple dragon eye
-  // Stern cabin + glowing window
-  px(ctx, 142, sy + 2, 10, 7, '#9c6ba8');
-  px(ctx, 141, sy, 12, 2, '#b885c7');
-  px(ctx, 145, sy + 4, 4, 3, '#fff5bd');
-  // Tall Mast + Purpur Sail
-  px(ctx, 130, sy - 9, 2, 16, '#cfc99b');
-  px(ctx, 122, sy - 6, 18, 8, '#b885c7');
-  px(ctx, 124, sy - 5, 14, 6, '#d6a0e6');
-  px(ctx, 130, sy - 11, 2, 2, '#fff8d6'); // Masthead End Rod
+  // 5. Compact Floating End Ship hovering nearby
+  const shipBob = Math.round(Math.sin(time * 1.1) * 1);
+  const sy = 68 + shipBob;
+  px(ctx, 146, sy + 6, 24, 4, '#875794');
+  px(ctx, 148, sy + 5, 20, 1, '#cfc99b');
+  px(ctx, 150, sy + 10, 16, 2, '#633c6e');
+  px(ctx, 142, sy + 5, 4, 3, '#1c1824'); // Dragon head prow
+  px(ctx, 143, sy + 6, 1, 1, '#e84aff'); // Glowing dragon eye
+  px(ctx, 164, sy + 2, 7, 4, '#9c6ba8'); // Stern cabin
+  px(ctx, 166, sy + 3, 3, 2, '#fff5bd');
+  px(ctx, 156, sy - 6, 2, 11, '#cfc99b'); // Mast
+  px(ctx, 151, sy - 4, 12, 5, '#b885c7'); // Purpur sail
+  px(ctx, 153, sy - 3, 8, 3, '#d6a0e6');
 
   // Iconic Obsidian Pillars + pulsing Magenta End Crystals
   const pillars = [
