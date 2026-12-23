@@ -48,7 +48,7 @@
 - Tek tıkla **Şeffaf PNG** *(YouTube thumbnail / profil için)* veya skin adı, tüm zırh/süsleme dökümü, `MCZ-...` paylaşım kodu ve oluşturulma tarihi içeren **1600×900 Vitrin Kartı PNG** indir.
 
 <p align="center">
-  <img src="docs/screenshots/showcase-card.png" alt="TrimForge 3D — 1600x900 Vitrin Kartı PNG Örneği" width="88%" />
+  <img src="docs/screenshots/showcase-card-v2.png" alt="TrimForge 3D — 1600x900 Vitrin Kartı PNG Örneği" width="88%" />
 </p>
 
 ### 📱 Mobil Uyumlu & PWA

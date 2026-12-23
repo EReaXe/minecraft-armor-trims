@@ -1851,6 +1851,21 @@ img {
   flex-wrap: wrap;
 }
 
+.tut-vis-card-preview {
+  padding: 8px;
+  background: rgba(10, 9, 16, 0.92);
+}
+
+.tut-card-preview-img {
+  width: 100%;
+  max-height: 210px;
+  object-fit: contain;
+  border-radius: 7px;
+  border: 1px solid rgba(62, 227, 220, 0.35);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+  image-rendering: auto;
+}
+
 .modal-actions {
   display: flex;
   justify-content: flex-end;
