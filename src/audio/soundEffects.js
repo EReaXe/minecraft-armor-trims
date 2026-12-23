@@ -63,8 +63,8 @@ const BIOME_SOUNDS = {
   village: { url: `${S1214}/block/bell/bell_use01.ogg`, vol: 0.56, rate: 1.0 },
   snow: { url: `${S1214}/step/snow1.ogg`, vol: 0.72, rate: 0.96 },
   ocean: { url: `${S1214}/block/conduit/activate.ogg`, vol: 0.52, rate: 1.05 },
-  lush: { url: `${S1214}/mob/axolotl/idle_water1.ogg`, vol: 0.68, rate: 1.0 },
-  deepdark: { url: `${S1214}/block/sculk_catalyst/bloom1.ogg`, vol: 0.72, rate: 1.0 },
+  lush: { url: `${S1214}/block/amethyst/shimmer.ogg`, vol: 0.72, rate: 0.84 },
+  deepdark: { url: `${S1214}/block/sculk_sensor/sculk_clicking1.ogg`, vol: 0.76, rate: 0.88 },
   nether: { url: `${S1214}/block/respawn_anchor/charge1.ogg`, vol: 0.56, rate: 1.0 },
   end: { url: `${S1214}/mob/endermen/portal.ogg`, vol: 0.54, rate: 0.92 },
 };
