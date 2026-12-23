@@ -672,6 +672,39 @@ function renderEquippedHUD() {
   armorPointsEl.textContent = totalPoints;
 }
 
+// Live Hover Preview for Trim Patterns & Minerals (desktop mouse only, zero state mutation)
+let hoverPreviewTimer = null;
+let hoverPreviewActive = false;
+
+function scheduleHoverTrimPreview(patternId, mineralId) {
+  if (drag.active) return;
+  const equippedSlots = ARMOR_SLOTS.filter((s) => !!state.equipped[s.id]);
+  if (equippedSlots.length === 0) return;
+  clearTimeout(hoverPreviewTimer);
+  hoverPreviewTimer = setTimeout(() => {
+    if (drag.active) return;
+    hoverPreviewActive = true;
+    equippedSlots.forEach(({ id }) => {
+      const piece = state.equipped[id];
+      if (!piece) return;
+      const previewTrim = {
+        pattern: patternId || piece.trim?.pattern || state.activeTrimPattern,
+        material: mineralId || piece.trim?.material || state.activeMineral,
+      };
+      scene.setArmorSlot(id, { ...piece, trim: previewTrim }, false);
+    });
+  }, 70);
+}
+
+function clearHoverTrimPreview() {
+  clearTimeout(hoverPreviewTimer);
+  if (!hoverPreviewActive) return;
+  hoverPreviewActive = false;
+  ARMOR_SLOTS.forEach(({ id }) => {
+    scene.setArmorSlot(id, state.equipped[id], false);
+  });
+}
+
 function renderMinerals() {
   mineralGridEl.innerHTML = '';
   const activeMin = getMineral(state.activeMineral);
@@ -691,6 +724,12 @@ function renderMinerals() {
     img.alt = m.name;
     img.onerror = () => { img.src = fallbackUrl; };
     btn.appendChild(img);
+
+    btn.addEventListener('pointerenter', (e) => {
+      if (e.pointerType !== 'touch') scheduleHoverTrimPreview(null, m.id);
+    });
+    btn.addEventListener('pointerleave', clearHoverTrimPreview);
+    btn.addEventListener('pointerdown', clearHoverTrimPreview);
 
     attachDraggable(btn, {
       type: 'mineral',
@@ -747,13 +786,22 @@ function renderTrims() {
     card.appendChild(origEl);
 
     card.addEventListener('pointerenter', (e) => {
-      if (e.pointerType !== 'touch') showTrimTooltip(pat, e.clientX, e.clientY);
+      if (e.pointerType !== 'touch') {
+        showTrimTooltip(pat, e.clientX, e.clientY);
+        scheduleHoverTrimPreview(pat.id, state.activeMineral);
+      }
     });
     card.addEventListener('pointermove', (e) => {
       if (e.pointerType !== 'touch') showTrimTooltip(pat, e.clientX, e.clientY);
     });
-    card.addEventListener('pointerleave', hideTrimTooltip);
-    card.addEventListener('pointerdown', hideTrimTooltip);
+    card.addEventListener('pointerleave', () => {
+      hideTrimTooltip();
+      clearHoverTrimPreview();
+    });
+    card.addEventListener('pointerdown', () => {
+      hideTrimTooltip();
+      clearHoverTrimPreview();
+    });
 
     attachDraggable(card, {
       type: 'trim',

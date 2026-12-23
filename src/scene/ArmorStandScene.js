@@ -103,7 +103,7 @@ export class ArmorStandScene {
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.14;
     this.container.appendChild(this.renderer.domElement);
   }
 
@@ -972,7 +972,7 @@ export class ArmorStandScene {
     // with slightly wider framing so long weapons (sword tips, trident, shield, elytra) NEVER clip!
     if (forCard || transparent) {
       this.renderer.setPixelRatio(1);
-      this.renderer.setSize(1000, 1000, false);
+      this.renderer.setSize(forCard ? 1600 : 1200, forCard ? 1600 : 1200, false);
       this.camera.aspect = 1;
       this.camera.updateProjectionMatrix();
 
@@ -1078,16 +1078,23 @@ export class ArmorStandScene {
 
     this.controls.update();
 
-    // Smooth pose interpolation
-    const lerpJoint = (pivot, target) => {
+    // Smooth pose interpolation + subtle living breathing & cape/elytra breeze sway
+    const breathY = Math.sin(elapsed * 1.9) * 0.08 * PX;
+    const armBreath = Math.sin(elapsed * 1.9) * 0.018;
+    this.bodyPivot.position.y = 12 * PX + breathY;
+    if (this.backHolder) {
+      this.backHolder.rotation.x = Math.sin(elapsed * 2.15) * 0.032 + 0.015;
+    }
+
+    const lerpJoint = (pivot, target, extraZ = 0) => {
       pivot.rotation.x = THREE.MathUtils.lerp(pivot.rotation.x, target[0], dt * 8);
       pivot.rotation.y = THREE.MathUtils.lerp(pivot.rotation.y, target[1], dt * 8);
-      pivot.rotation.z = THREE.MathUtils.lerp(pivot.rotation.z, target[2], dt * 8);
+      pivot.rotation.z = THREE.MathUtils.lerp(pivot.rotation.z, target[2] + extraZ, dt * 8);
     };
     lerpJoint(this.headPivot, this.targetPose.head);
     lerpJoint(this.bodyPivot, this.targetPose.body);
-    lerpJoint(this.leftArmPivot, this.targetPose.leftArm);
-    lerpJoint(this.rightArmPivot, this.targetPose.rightArm);
+    lerpJoint(this.leftArmPivot, this.targetPose.leftArm, armBreath);
+    lerpJoint(this.rightArmPivot, this.targetPose.rightArm, -armBreath);
     lerpJoint(this.leftLegPivot, this.targetPose.leftLeg);
     lerpJoint(this.rightLegPivot, this.targetPose.rightLeg);
 

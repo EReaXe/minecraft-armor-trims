@@ -372,7 +372,16 @@ function sliceArmorBox(sheetCanvas, u, v, w, h, d, matConfig, options = {}) {
  * Loads official 2026 vanilla armor materials for a given slot (`helmet`, `chestplate`, `leggings`, `boots`).
  */
 export async function loadVanillaArmorSlotMaterials(slot, materialId, options = {}) {
-  const matConfig = ARMOR_MATERIALS[materialId] || ARMOR_MATERIALS.iron;
+  const baseConfig = ARMOR_MATERIALS[materialId] || ARMOR_MATERIALS.iron;
+  // Enhance PBR specular sheen subtly when a metallic/crystalline trim is applied
+  const hasTrim = !!options.trim;
+  const matConfig = hasTrim
+    ? {
+        ...baseConfig,
+        roughness: Math.max(0.18, baseConfig.roughness - 0.1),
+        metalness: Math.min(0.85, baseConfig.metalness + 0.12),
+      }
+    : baseConfig;
   const isLeggings = slot === 'leggings';
   const sheet = await buildCompositedArmorSheet(materialId, isLeggings, options);
 
