@@ -55,6 +55,93 @@ function drawPixelIconWithOptionalGlint(ctx, iconImg, dx, dy, size, glint) {
   ctx.drawImage(tmp, dx, dy, size, size);
 }
 
+const BIOME_CARD_THEMES = {
+  village: { bg: 'rgba(10, 14, 26, 0.90)', border: 'rgba(255, 208, 112, 0.42)', topA: '#1d2742', topB: '#ffcf5c', botA: '#244727', botB: '#d13636', botC: '#f2cf3d' },
+  snow:    { bg: 'rgba(9, 20, 38, 0.90)',  border: 'rgba(154, 224, 255, 0.45)', topA: '#d9eefc', topB: '#8fd4fa', botA: '#cce7fa', botB: '#e8f6ff', botC: '#245442' },
+  ocean:   { bg: 'rgba(6, 24, 38, 0.90)',  border: 'rgba(72, 232, 220, 0.45)',  topA: '#2589a8', topB: '#9efcf4', botA: '#9c8d5e', botB: '#e84a8a', botC: '#2b8042' },
+  lush:    { bg: 'rgba(8, 22, 18, 0.90)',  border: 'rgba(110, 235, 145, 0.45)', topA: '#2e662b', topB: '#ffbf47', botA: '#2e662b', botB: '#e868b0', botC: '#4ecdc4' },
+  deepdark:{ bg: 'rgba(5, 10, 18, 0.92)',  border: 'rgba(41, 242, 230, 0.45)',  topA: '#072b33', topB: '#29f2e6', botA: '#072b33', botB: '#29f2e6', botC: '#0c4f5c' },
+  nether:  { bg: 'rgba(24, 8, 10, 0.90)',  border: 'rgba(255, 118, 56, 0.45)',  topA: '#47120e', topB: '#ff8c1a', botA: '#b82e12', botB: '#ff8c1a', botC: '#ffe066' },
+  end:     { bg: 'rgba(12, 7, 24, 0.90)',  border: 'rgba(195, 108, 255, 0.45)', topA: '#3d1f54', topB: '#d957ff', botA: '#6e694a', botB: '#b3ad7f', botC: '#d957ff' },
+};
+
+function drawBiomeSpecPanel(ctx, envId, x, y, w, h, fallbackAccent) {
+  const th = BIOME_CARD_THEMES[envId] || BIOME_CARD_THEMES.village;
+
+  ctx.save();
+  drawRoundedRect(ctx, x, y, w, h, 16);
+  ctx.fillStyle = th.bg;
+  ctx.fill();
+
+  // Clip crisp pixel-art top & bottom biome decorations cleanly inside the rounded spec card!
+  ctx.clip();
+  const s = 4; // 4px crisp Minecraft block scale
+
+  // Top edge decoration
+  ctx.fillStyle = th.topA;
+  ctx.fillRect(x, y, w, 6);
+  for (let pxX = x + 12; pxX < x + w - 12; pxX += 48) {
+    if (envId === 'lush') {
+      ctx.fillStyle = '#367330';
+      ctx.fillRect(pxX, y + 6, s, s * 3);
+      ctx.fillStyle = th.topB;
+      ctx.fillRect(pxX - 2, y + 6 + s * 3, s * 2, s * 2);
+      ctx.fillStyle = '#fff9cc';
+      ctx.fillRect(pxX, y + 8 + s * 3, s, s);
+    } else if (envId === 'snow') {
+      ctx.fillStyle = th.topB;
+      ctx.fillRect(pxX, y + 6, s * 2, s * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(pxX + 2, y + 6 + s * 2, s, s * 2);
+    } else if (envId === 'nether') {
+      ctx.fillStyle = '#b82e12';
+      ctx.fillRect(pxX, y + 6, s * 2, s * 2);
+      ctx.fillStyle = th.topB;
+      ctx.fillRect(pxX + 2, y + 6 + s * 2, s, s);
+      ctx.fillStyle = '#ffe066';
+      ctx.fillRect(pxX + 2, y + 6 + s * 3, s, s);
+    } else if (envId === 'deepdark') {
+      ctx.fillStyle = '#093c47';
+      ctx.fillRect(pxX - 4, y + 6, s * 3, s);
+      ctx.fillStyle = th.topB;
+      ctx.fillRect(pxX, y + 6 + s, s, s * 2);
+    } else if (envId === 'end') {
+      ctx.fillStyle = '#784699';
+      ctx.fillRect(pxX, y + 6, s * 2, s * 2);
+      ctx.fillStyle = th.topB;
+      ctx.fillRect(pxX + 2, y + 6 + s * 2, s, s * 2);
+    } else if (envId === 'ocean') {
+      ctx.fillStyle = '#48c9e0';
+      ctx.fillRect(pxX, y + 6, s * 4, s);
+      ctx.fillStyle = th.topB;
+      ctx.fillRect(pxX + 10, y + 12, s, s);
+    } else {
+      // Village lantern
+      ctx.fillStyle = '#4a3a2c';
+      ctx.fillRect(pxX + 2, y + 6, s, s);
+      ctx.fillStyle = th.topB;
+      ctx.fillRect(pxX, y + 6 + s, s * 2, s * 2);
+    }
+  }
+
+  // Bottom edge decoration
+  ctx.fillStyle = th.botA;
+  ctx.fillRect(x, y + h - 8, w, 8);
+  for (let pxX = x + 16; pxX < x + w - 16; pxX += 56) {
+    ctx.fillStyle = th.botB;
+    ctx.fillRect(pxX, y + h - 14, s * 3, s * 2);
+    ctx.fillStyle = th.botC;
+    ctx.fillRect(pxX + 22, y + h - 16, s * 2, s * 2);
+  }
+  ctx.restore();
+
+  // Crisp outer themed border
+  drawRoundedRect(ctx, x, y, w, h, 16);
+  ctx.strokeStyle = th.border || `${fallbackAccent}55`;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
 function drawRoundedRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -223,18 +310,13 @@ export async function generateShowcaseCardPng(scene, state, options = {}) {
   ctx.textBaseline = 'middle';
   ctx.fillText(stageMeta, 70, H - 67);
 
-  // 3. Right Editorial Spec Sheet Panel (x: 904..1556, y: 44..856)
+  // 3. Right Editorial Spec Sheet Panel (biome-themed glass + pixel top/bottom decor!)
   const panelX = 904;
   const panelY = 44;
   const panelW = 652;
   const panelH = 812;
 
-  drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 16);
-  ctx.fillStyle = 'rgba(15, 14, 24, 0.88)';
-  ctx.fill();
-  ctx.strokeStyle = `${accentColor}55`;
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  drawBiomeSpecPanel(ctx, state.environment, panelX, panelY, panelW, panelH, accentColor);
 
   const innerX = panelX + 34;
   const innerW = panelW - 68;
@@ -654,18 +736,13 @@ async function generatePortraitStoryCardPng(scene, state) {
   ctx.textBaseline = 'middle';
   ctx.fillText(stageMeta, Math.round((W - metaW) / 2) + 17, 845);
 
-  // 4. Bottom Editorial Spec Card (x: 42..858, y: 886..1536)
+  // 4. Bottom Editorial Spec Card (biome-themed glass + pixel top/bottom decor!)
   const panelX = 42;
   const panelY = 886;
   const panelW = W - 84;
   const panelH = 650;
 
-  drawRoundedRect(ctx, panelX, panelY, panelW, panelH, 16);
-  ctx.fillStyle = 'rgba(15, 14, 24, 0.9)';
-  ctx.fill();
-  ctx.strokeStyle = `${accentColor}55`;
-  ctx.lineWidth = 2;
-  ctx.stroke();
+  drawBiomeSpecPanel(ctx, state.environment, panelX, panelY, panelW, panelH, accentColor);
 
   const innerX = panelX + 28;
   const innerW = panelW - 56;
