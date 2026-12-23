@@ -1182,13 +1182,6 @@ document.getElementById('btn-glint').addEventListener('click', () => {
   else soundEngine.playClick();
 });
 
-document.getElementById('btn-sound').addEventListener('click', (e) => {
-  soundEngine.enabled = !soundEngine.enabled;
-  e.currentTarget.classList.toggle('active', soundEngine.enabled);
-  e.currentTarget.innerHTML = soundEngine.enabled ? '<span>🔊</span>' : '<span>🔇</span>';
-  if (soundEngine.enabled) soundEngine.playClick();
-});
-
 document.getElementById('btn-reset-cam').addEventListener('click', () => {
   scene.resetCamera();
   soundEngine.playClick();
