@@ -25,6 +25,8 @@ import {
   getTrimmedArmorIconDataUrl,
 } from './textures/mcAssetsApi.js';
 import { ArmorStandScene } from './scene/ArmorStandScene.js';
+import { OFFICIAL_CAPE_URLS } from './textures/accessoryBuilder.js';
+import { loadPlayerCapes } from './textures/playerCapes.js';
 import {
   createDefaultSkinCanvas,
   fetchVanillaDefaultSkin,
@@ -63,6 +65,7 @@ const state = {
   skinDisplayName: 'Steve',
   currentBuildLabel: '',
   backAccessory: 'none',
+  playerCapes: null,
   elytraEnabled: false,
   mainhandWeapon: 'none',
   offhandShield: 'none',
@@ -1612,9 +1615,7 @@ function applyLanguageUI() {
   Array.from(poseSelectEl.options).forEach((opt) => {
     opt.textContent = `${dict.posePrefix}: ${dict.poseNames[opt.value] || opt.value}`;
   });
-  btnElytraToggle.textContent = state.elytraEnabled
-    ? (state.backAccessory !== 'none' ? dict.elytraOnCape : dict.elytraOnPlain)
-    : dict.elytraOff;
+  updateElytraLabel();
   populateAccessorySelects();
   selBackAcc.value = state.backAccessory;
   selMainhand.value = state.mainhandWeapon;
@@ -1694,13 +1695,75 @@ const btnElytraToggle = document.getElementById('btn-elytra-toggle');
 const selMainhand = document.getElementById('sel-mainhand');
 const selOffhand = document.getElementById('sel-offhand');
 
+let skinRequest = 0;
+let capeStatus = 'featured';
+
+function capeChoices() {
+  return state.playerCapes ? [BACK_ACCESSORIES[0], ...state.playerCapes] : BACK_ACCESSORIES;
+}
+
+function renderCapes() {
+  selBackAcc.replaceChildren(...capeChoices().map(c => new Option(itemName(c), c.id)));
+  selBackAcc.value = state.backAccessory;
+  const status = {
+    featured: localized('Öne çıkan pelerinler', 'Featured capes'),
+    loading: localized('Pelerinler aranıyor…', 'Looking up capes…'),
+    empty: localized('Görünür pelerin bulunamadı.', 'No public cape found.'),
+    partial: localized('Bazı pelerin bilgileri alınamadı.', 'Some cape data could not be loaded.'),
+    ready: localized('Profilde görünen pelerinler', 'Public profile capes'),
+  };
+  document.getElementById('cape-status').textContent = status[capeStatus];
+}
+
+function updateElytraLabel() {
+  const custom = state.playerCapes?.find(c => c.id === state.backAccessory);
+  const useCape = custom ? custom.hasWings : state.backAccessory !== 'none';
+  btnElytraToggle.textContent = state.elytraEnabled
+    ? t(useCape ? 'elytraOnCape' : 'elytraOnPlain') : t('elytraOff');
+}
+
+function setCapeList(capes, status) {
+  state.playerCapes = capes;
+  capeStatus = status;
+  renderCapes();
+  const next = capes?.[0]?.id || 'none';
+  setAccessories(next, state.mainhandWeapon, state.offhandShield, next === 'none' && state.elytraEnabled);
+}
+
+function beginSkinChange() {
+  btnFetchSkin.disabled = false;
+  btnFetchSkin.textContent = t('skinFetch');
+  if (capeStatus === 'loading') {
+    capeStatus = 'partial';
+    renderCapes();
+  }
+  return ++skinRequest;
+}
+
+async function equipProfileCapes(name, profile, request) {
+  setCapeList([], 'loading');
+  const { capes, incomplete } = await loadPlayerCapes(name, profile);
+  if (request !== skinRequest) return;
+  for (const cape of capes) {
+    const featured = BACK_ACCESSORIES.find(c => OFFICIAL_CAPE_URLS[c.id] === cape.id);
+    const optifine = cape.type === 'optifine';
+    cape.name = featured?.name || (optifine ? 'OptiFine Pelerini' : 'Minecraft Pelerini');
+    cape.en = featured?.en || (optifine ? 'OptiFine Cape' : 'Minecraft Cape');
+  }
+  setCapeList(capes, incomplete ? 'partial' : capes.length ? 'ready' : 'empty');
+  if (capes.length) {
+    showToast(localized(`${capes[0].name} takıldı.`, `Equipped ${capes[0].en}.`), '#3ee3dc');
+  }
+}
+
 function populateAccessorySelects() {
-  selBackAcc.innerHTML = BACK_ACCESSORIES.map((a) => `<option value="${a.id}">${itemName(a)}</option>`).join('');
+  renderCapes();
   selMainhand.innerHTML = MAINHAND_WEAPONS.map((w) => `<option value="${w.id}">${itemName(w)}</option>`).join('');
   selOffhand.innerHTML = OFFHAND_SHIELDS.map((s) => `<option value="${s.id}">${itemName(s)}</option>`).join('');
 }
 
 function setAccessories(capeId, weaponId, shieldId, elytraEnabled = state.elytraEnabled) {
+  if (!capeChoices().some(c => c.id === capeId)) capeId = 'none';
   state.backAccessory = capeId;
   state.elytraEnabled = !!elytraEnabled;
   state.mainhandWeapon = weaponId;
@@ -1709,10 +1772,8 @@ function setAccessories(capeId, weaponId, shieldId, elytraEnabled = state.elytra
   selMainhand.value = weaponId;
   selOffhand.value = shieldId;
   btnElytraToggle.classList.toggle('active', state.elytraEnabled);
-  btnElytraToggle.textContent = state.elytraEnabled
-    ? (capeId !== 'none' ? t('elytraOnCape') : t('elytraOnPlain'))
-    : t('elytraOff');
-  scene.setBackAccessory(capeId, state.elytraEnabled);
+  updateElytraLabel();
+  scene.setBackAccessory(capeId, state.elytraEnabled, state.playerCapes?.find(c => c.id === capeId));
   scene.setMainhandWeapon(weaponId);
   scene.setOffhandShield(shieldId);
   const anyAcc = capeId !== 'none' || state.elytraEnabled || weaponId !== 'none' || shieldId !== 'none';
@@ -1905,12 +1966,15 @@ document.getElementById('btn-toggle-skin-body').addEventListener('click', (e) =>
 });
 
 btnSkinSteve.addEventListener('click', async () => {
+  const request = beginSkinChange();
+  if (state.playerCapes) setCapeList(null, 'featured');
   state.skinPreset = 'steve';
   state.skinDisplayName = 'Steve';
   state.skinSlim = false;
   syncSkinChips();
   soundEngine.playClick();
   const img = await fetchVanillaDefaultSkin('steve');
+  if (request !== skinRequest) return;
   if (state.skinPreset === 'steve') {
     scene.setPlayerSkin(img, { slim: false });
   }
@@ -1918,12 +1982,15 @@ btnSkinSteve.addEventListener('click', async () => {
 });
 
 btnSkinAlex.addEventListener('click', async () => {
+  const request = beginSkinChange();
+  if (state.playerCapes) setCapeList(null, 'featured');
   state.skinPreset = 'alex';
   state.skinDisplayName = 'Alex';
   state.skinSlim = true;
   syncSkinChips();
   soundEngine.playClick();
   const img = await fetchVanillaDefaultSkin('alex');
+  if (request !== skinRequest) return;
   if (state.skinPreset === 'alex') {
     scene.setPlayerSkin(img, { slim: true });
   }
@@ -1946,14 +2013,16 @@ btnSkinOverlay.addEventListener('click', () => {
 
 async function handleUsernameFetch() {
   const name = skinUsernameInput.value.trim();
-  if (!name) {
-    showToast(localized('Önce bir Minecraft kullanıcı adı yaz!', 'Enter a Minecraft username first.'), '#f5b942');
+  if (!/^[a-zA-Z0-9_]{1,16}$/.test(name)) {
+    showToast(localized('Geçerli bir Minecraft kullanıcı adı gir.', 'Enter a valid Minecraft username.'), '#f5b942');
     return;
   }
+  const request = beginSkinChange();
   btnFetchSkin.disabled = true;
   btnFetchSkin.textContent = '...';
   try {
-    const img = await fetchSkinByUsername(name);
+    const { img, profile } = await fetchSkinByUsername(name);
+    if (request !== skinRequest) return;
     const slim = detectSlimSkin(img);
     state.skinPreset = 'custom';
     state.skinDisplayName = name;
@@ -1963,11 +2032,15 @@ async function handleUsernameFetch() {
     syncSkinChips();
     soundEngine.playTrimApply();
     showToast(localized(`“${name}” görünümü yüklendi.`, `Loaded skin “${name}”.`), '#3ee3dc');
+    void equipProfileCapes(name, profile, request);
   } catch (err) {
+    if (request !== skinRequest) return;
     showToast(localized('Görünüm alınamadı. PNG yüklemeyi dene.', 'Could not fetch skin. Try uploading a PNG.'), '#e84a5f');
   } finally {
-    btnFetchSkin.disabled = false;
-    btnFetchSkin.textContent = t('skinFetch');
+    if (request === skinRequest) {
+      btnFetchSkin.disabled = false;
+      btnFetchSkin.textContent = t('skinFetch');
+    }
   }
 }
 
@@ -1979,8 +2052,11 @@ skinUsernameInput.addEventListener('keydown', (e) => {
 skinFileInput.addEventListener('change', async (e) => {
   const file = e.target.files?.[0];
   if (!file) return;
+  const request = beginSkinChange();
   try {
     const img = await loadSkinFromFile(file);
+    if (request !== skinRequest) return;
+    if (state.playerCapes) setCapeList(null, 'featured');
     const slim = detectSlimSkin(img);
     state.skinPreset = 'custom';
     state.skinDisplayName = file.name.replace(/\.[^.]+$/, '');

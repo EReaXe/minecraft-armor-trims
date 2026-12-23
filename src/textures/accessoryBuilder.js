@@ -446,7 +446,7 @@ function sliceElytraWingMaterials(elytraImg, mirrorX = false) {
 }
 
 // Official Mojang 64x32 Cape Textures (textures.minecraft.net) — each also contains its official Elytra wings!
-const OFFICIAL_CAPE_URLS = {
+export const OFFICIAL_CAPE_URLS = {
   creeper: 'https://textures.minecraft.net/texture/953cac8b779fe41383e675ee2b86071a71658f2180f56fbce8aa315ea70e2ed6',
   creeper15: 'https://textures.minecraft.net/texture/cd9d82ab17fd92022dbd4a86cde4c382a7540e117fae7b9a2853658505a80625',
   migrator: 'https://textures.minecraft.net/texture/2340c0e03dd24a11b15a8b33c2a7e9e32abb2051b2481d0ba7defd635ca7a933',
@@ -493,7 +493,7 @@ function sliceOfficialCapeMaterials(capeImg) {
   });
 }
 
-export async function buildBackAccessoryGroup(capeId = 'none', elytraEnabled = false) {
+export async function buildBackAccessoryGroup(capeId = 'none', elytraEnabled = false, playerCape = null) {
   const group = new THREE.Group();
 
   if (elytraEnabled) {
@@ -502,7 +502,9 @@ export async function buildBackAccessoryGroup(capeId = 'none', elytraEnabled = f
     const defaultElytraUrl = `${MC_ASSETS_BASE}/entity/equipment/wings/elytra.png`;
 
     let wingImg;
-    if (capeUrl) {
+    if (playerCape?.hasWings) {
+      wingImg = playerCape.image;
+    } else if (capeUrl) {
       try {
         wingImg = await loadImage(capeUrl);
       } catch {
@@ -547,7 +549,9 @@ export async function buildBackAccessoryGroup(capeId = 'none', elytraEnabled = f
   const capeGeo = new THREE.BoxGeometry(10 * PX, 16 * PX, 1 * PX);
   let capeMats;
   const officialUrl = OFFICIAL_CAPE_URLS[capeId];
-  if (officialUrl) {
+  if (playerCape) {
+    capeMats = sliceOfficialCapeMaterials(playerCape.image);
+  } else if (officialUrl) {
     try {
       const capeImg = await loadImage(officialUrl);
       capeMats = sliceOfficialCapeMaterials(capeImg);

@@ -1487,6 +1487,13 @@ img {
   gap: 6px;
 }
 
+#cape-status {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--text-muted);
+  overflow-wrap: anywhere;
+}
+
 .acc-row {
   display: grid;
   grid-template-columns: 52px 1fr;

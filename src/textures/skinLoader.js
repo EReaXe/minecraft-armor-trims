@@ -259,19 +259,24 @@ export function buildPlayerSkinMaterials(skinSource, slim = false) {
  * 2. Fallbacks: minotar.net -> mineskin.eu -> mc-heads.net
  */
 export async function fetchSkinByUsername(username) {
-  const clean = username.trim().replace(/[^a-zA-Z0-9_]/g, '');
-  if (!clean) throw new Error('Geçerli bir Minecraft kullanıcı adı girin.');
+  const clean = username.trim();
+  if (!/^[a-zA-Z0-9_]{1,16}$/.test(clean)) throw new Error('Geçerli bir Minecraft kullanıcı adı girin.');
+  let profile = null;
 
   // 1. Try official Mojang texture via PlayerDB (CORS-enabled JSON -> direct textures.minecraft.net PNG)
   try {
-    const res = await fetch(`https://playerdb.co/api/player/minecraft/${encodeURIComponent(clean)}`);
+    const res = await fetch(`https://playerdb.co/api/player/minecraft/${encodeURIComponent(clean)}`, {
+      signal: AbortSignal.timeout(7000),
+    });
     if (res.ok) {
       const json = await res.json();
-      const texUrl = json?.data?.player?.skin_texture;
+      const player = json?.data?.player;
+      if (player?.username?.toLowerCase() === clean.toLowerCase()) profile = player;
+      const texUrl = profile?.skin_texture;
       if (texUrl) {
         const img = await loadImageCORS(texUrl);
         if (img.width >= 64 && (img.height === 64 || img.height === 32 || img.width === img.height)) {
-          return img;
+          return { img, profile };
         }
       }
     }
@@ -291,7 +296,7 @@ export async function fetchSkinByUsername(username) {
     try {
       const img = await loadImageCORS(url);
       if (img.width >= 64 && (img.height === 64 || img.height === 32 || img.width === img.height)) {
-        return img;
+        return { img, profile };
       }
     } catch (err) {
       lastErr = err;

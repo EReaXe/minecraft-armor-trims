@@ -498,14 +498,14 @@ export async function generateShowcaseCardPng(scene, state, options = {}) {
   // 5. Optional Compact Accessories Line (Only if any equipped)
   const accTags = [];
   if (state.elytraEnabled) {
-    const capeObj = BACK_ACCESSORIES.find((c) => c.id === state.backAccessory);
+    const capeObj = (state.playerCapes ?? BACK_ACCESSORIES).find((c) => c.id === state.backAccessory);
     accTags.push(
       state.backAccessory !== 'none' && capeObj
         ? `${lang === 'en' ? 'Elytra' : 'Elitra'} (${(lang === 'en' ? capeObj.en : capeObj.name).replace(/ (Pelerini|Cape)$/, '')})`
         : (lang === 'en' ? 'Elytra' : 'Elitra')
     );
   } else if (state.backAccessory !== 'none') {
-    const capeObj = BACK_ACCESSORIES.find((c) => c.id === state.backAccessory);
+    const capeObj = (state.playerCapes ?? BACK_ACCESSORIES).find((c) => c.id === state.backAccessory);
     if (capeObj) accTags.push((lang === 'en' ? capeObj.en : capeObj.name));
   }
   if (state.mainhandWeapon !== 'none') {
@@ -879,14 +879,14 @@ async function generatePortraitStoryCardPng(scene, state) {
   // 6. Accessories Chips
   const accTags = [];
   if (state.elytraEnabled) {
-    const capeObj = BACK_ACCESSORIES.find((c) => c.id === state.backAccessory);
+    const capeObj = (state.playerCapes ?? BACK_ACCESSORIES).find((c) => c.id === state.backAccessory);
     accTags.push(
       state.backAccessory !== 'none' && capeObj
         ? `${lang === 'en' ? 'Elytra' : 'Elitra'} (${(lang === 'en' ? capeObj.en : capeObj.name).replace(/ (Pelerini|Cape)$/, '')})`
         : (lang === 'en' ? 'Elytra' : 'Elitra')
     );
   } else if (state.backAccessory !== 'none') {
-    const capeObj = BACK_ACCESSORIES.find((c) => c.id === state.backAccessory);
+    const capeObj = (state.playerCapes ?? BACK_ACCESSORIES).find((c) => c.id === state.backAccessory);
     if (capeObj) accTags.push((lang === 'en' ? capeObj.en : capeObj.name));
   }
   if (state.mainhandWeapon !== 'none') {
