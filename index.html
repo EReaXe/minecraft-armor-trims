@@ -153,37 +153,46 @@
 
             <select id="pose-select" class="mc-select" title="Zırh Standı Pozu"></select>
 
-            <button id="btn-autorotate" class="icon-btn" title="Otomatik 360° Döndür">
-              <span>↻</span> 360°
-            </button>
             <button id="btn-glint" class="icon-btn" title="Büyü Parıltısı (Enchant Glint)">
               <span>✦</span> Büyü
             </button>
-            <div class="png-menu-wrap">
-              <button id="btn-screenshot" class="icon-btn" title="PNG Ekran Görüntüsü İndir">
-                <span>📷</span> <span data-i18n="pngBtn">PNG</span>
+
+            <!-- Mobile-only overflow menu trigger (hidden on desktop) -->
+            <button id="btn-mobile-more" class="icon-btn mobile-more-btn" title="Diğer Araçlar" aria-label="Menü">
+              ⋯
+            </button>
+
+            <!-- Desktop: display:contents (inline). Mobile: sleek dropdown menu -->
+            <div id="topbar-extra-tools" class="topbar-extra-tools">
+              <button id="btn-autorotate" class="icon-btn" title="Otomatik 360° Döndür">
+                <span>↻</span> 360°
               </button>
-              <div id="png-popover" class="png-popover hidden">
-                <button id="btn-png-transparent" class="png-opt-btn" data-i18n="pngTransparent">
-                  ✦ Şeffaf PNG (Thumbnail)
+              <div class="png-menu-wrap">
+                <button id="btn-screenshot" class="icon-btn" title="PNG Ekran Görüntüsü İndir">
+                  <span>📷</span> <span data-i18n="pngBtn">PNG</span>
                 </button>
-                <button id="btn-png-studio" class="png-opt-btn" data-i18n="pngStudio">
-                  🖼 Arka Planlı PNG
-                </button>
+                <div id="png-popover" class="png-popover hidden">
+                  <button id="btn-png-transparent" class="png-opt-btn" data-i18n="pngTransparent">
+                    ✦ Şeffaf PNG (Thumbnail)
+                  </button>
+                  <button id="btn-png-studio" class="png-opt-btn" data-i18n="pngStudio">
+                    🖼 Arka Planlı PNG
+                  </button>
+                </div>
               </div>
+              <button id="btn-share-code" class="icon-btn accent-btn" title="Tasarım Kodu Oluştur / Yükle (MCZ-...)">
+                <span>🔗</span> <span data-i18n="codeBtn">Kod</span>
+              </button>
+              <button id="btn-command" class="icon-btn" title="Minecraft 1.21 Komutu Üret">
+                <span>&lt;/&gt;</span> <span data-i18n="cmdBtn">Komut</span>
+              </button>
+              <button id="btn-lang" class="icon-btn" title="Dil Değiştir / Switch Language">
+                TR
+              </button>
+              <button id="btn-help" class="icon-btn" title="Nasıl Kullanılır? (Rehber)" aria-label="Rehber">
+                <span>?</span>
+              </button>
             </div>
-            <button id="btn-share-code" class="icon-btn accent-btn" title="Tasarım Kodu Oluştur / Yükle (MCZ-...)">
-              <span>🔗</span> <span data-i18n="codeBtn">Kod</span>
-            </button>
-            <button id="btn-command" class="icon-btn" title="Minecraft 1.21 Komutu Üret">
-              <span>&lt;/&gt;</span> <span data-i18n="cmdBtn">Komut</span>
-            </button>
-            <button id="btn-lang" class="icon-btn" title="Dil Değiştir / Switch Language">
-              TR
-            </button>
-            <button id="btn-help" class="icon-btn" title="Nasıl Kullanılır? (Rehber)" aria-label="Rehber">
-              <span>?</span>
-            </button>
           </div>
         </header>
 
@@ -254,9 +263,14 @@
         <div class="smithing-section trims-wrapper">
           <div class="section-mini-header">
             <span data-i18n="step2Trim">2. Süsleme Şablonu Sürükle</span>
-            <div class="mode-toggle" id="trim-drop-mode" title="Şablonu zırh standına bıraktığında tek parçaya mı yoksa tüm sete mi uygulansın?">
-              <button data-mode="single" class="active">Tek Parça</button>
-              <button data-mode="all">Tüm Set</button>
+            <div class="trim-header-right">
+              <button id="btn-mobile-search" class="mobile-search-btn" title="Şablon Ara" aria-label="Şablon Ara">
+                🔍
+              </button>
+              <div class="mode-toggle" id="trim-drop-mode" title="Şablonu zırh standına bıraktığında tek parçaya mı yoksa tüm sete mi uygulansın?">
+                <button data-mode="single" class="active">Tek Parça</button>
+                <button data-mode="all">Tüm Set</button>
+              </div>
             </div>
           </div>
           <div class="trim-search-row">

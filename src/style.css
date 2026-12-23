@@ -993,6 +993,30 @@ img {
   color: #fff;
 }
 
+.mini-apply-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.action-btn.hidden {
+  display: none;
+}
+
+.mobile-more-btn,
+.mobile-search-btn {
+  display: none;
+}
+
+.topbar-extra-tools {
+  display: contents;
+}
+
+.trim-header-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
 .smithing-section {
   padding: 10px 14px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
@@ -2175,15 +2199,73 @@ img {
     left: 8px;
     right: 8px;
     gap: 6px;
+    flex-wrap: nowrap;
+  }
+
+  .brand-left-group {
+    max-width: none;
+    flex-wrap: nowrap;
+    gap: 4px;
   }
 
   .brand-chip {
-    padding: 5px 8px;
-    gap: 6px;
+    padding: 6px;
+    gap: 0;
   }
 
   .brand-text {
-    font-size: 9.5px;
+    display: none;
+  }
+
+  #btn-accessories {
+    padding: 0 7px;
+  }
+
+  .topbar-controls {
+    position: relative;
+    flex-wrap: nowrap;
+    gap: 4px;
+  }
+
+  .mobile-more-btn {
+    display: inline-flex;
+    font-size: 14px;
+    padding: 0 8px;
+  }
+
+  .topbar-extra-tools {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 40;
+    width: 176px;
+    padding: 7px;
+    background: rgba(16, 15, 24, 0.96);
+    border: 1px solid rgba(62, 227, 220, 0.42);
+    border-radius: 9px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.72);
+    flex-direction: column;
+    gap: 5px;
+    backdrop-filter: blur(12px);
+  }
+
+  .topbar-extra-tools.open {
+    display: flex;
+  }
+
+  .topbar-extra-tools .icon-btn,
+  .topbar-extra-tools .png-menu-wrap {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .topbar-extra-tools .png-popover {
+    position: static;
+    margin-top: 4px;
+    min-width: 0;
+    width: 100%;
+    box-shadow: none;
   }
 
   .control-pill-group {
@@ -2203,10 +2285,6 @@ img {
   }
 
   #env-switcher {
-    display: none;
-  }
-
-  #btn-reset-cam {
     display: none;
   }
 
@@ -2239,12 +2317,17 @@ img {
     padding: 3px 1px;
   }
 
-  .hud-remove-btn,
-  .hud-clear-trim-btn {
-    opacity: 1;
-    width: 15px;
-    height: 15px;
+  .hud-remove-btn {
+    opacity: 0.88;
+    width: 14px;
+    height: 14px;
+    top: -4px;
+    right: -4px;
     font-size: 8px;
+  }
+
+  .hud-clear-trim-btn {
+    display: none;
   }
 
   .skin-panel {
@@ -2364,11 +2447,43 @@ img {
   }
 
   .panel-header {
-    padding: 8px 12px 6px;
+    padding: 6px 10px 5px;
+  }
+
+  .panel-title-group .mc-badge {
+    display: none;
   }
 
   .panel-title-group h2 {
-    font-size: 13px;
+    font-size: 12px;
+    margin-top: 0;
+  }
+
+  .mobile-search-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 5px;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    background: rgba(255, 255, 255, 0.05);
+    color: #e4e2f2;
+    font-size: 10px;
+    cursor: pointer;
+  }
+
+  .mobile-search-btn.active {
+    border-color: var(--accent-cyan);
+    background: rgba(62, 227, 220, 0.2);
+  }
+
+  .trim-search-row {
+    display: none;
+  }
+
+  .trim-search-row.open {
+    display: block;
   }
 
   .panel-hint {

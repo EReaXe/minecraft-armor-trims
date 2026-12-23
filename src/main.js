@@ -806,17 +806,29 @@ function renderTopControls() {
   });
 }
 
-function updateLeatherDyeVisibility() {
+function updateContextualControls() {
   const dyeSectionEl = document.querySelector('.dye-section');
-  if (!dyeSectionEl) return;
   const hasLeather = ARMOR_SLOTS.some((s) => state.equipped[s.id]?.material === 'leather');
-  dyeSectionEl.classList.toggle('hidden', !hasLeather);
+  if (dyeSectionEl) dyeSectionEl.classList.toggle('hidden', !hasLeather);
+
+  const hasAnyArmor = ARMOR_SLOTS.some((s) => !!state.equipped[s.id]);
+  const hasAnyAcc =
+    state.backAccessory !== 'none' ||
+    state.elytraEnabled ||
+    state.mainhandWeapon !== 'none' ||
+    state.offhandShield !== 'none';
+
+  const applyAllBtn = document.getElementById('btn-apply-trim-all');
+  if (applyAllBtn) applyAllBtn.disabled = !hasAnyArmor;
+
+  const clearBtn = document.getElementById('btn-clear-all');
+  if (clearBtn) clearBtn.classList.toggle('hidden', !hasAnyArmor && !hasAnyAcc);
 }
 
 function refreshUI() {
   renderArmorInventory();
   renderEquippedHUD();
-  updateLeatherDyeVisibility();
+  updateContextualControls();
 }
 
 // =========================================================
@@ -1433,6 +1445,7 @@ function setAccessories(capeId, weaponId, shieldId, elytraEnabled = state.elytra
   scene.setOffhandShield(shieldId);
   const anyAcc = capeId !== 'none' || state.elytraEnabled || weaponId !== 'none' || shieldId !== 'none';
   btnAccessories.classList.toggle('active', anyAcc);
+  updateContextualControls();
 }
 
 btnAccessories.addEventListener('click', () => {
@@ -1489,6 +1502,36 @@ window.addEventListener('keydown', (e) => {
     performRedo();
   }
 });
+
+// Mobile Overflow Menu (`⋯`) & Mobile Search Toggle (`🔍`)
+const mobileMoreBtn = document.getElementById('btn-mobile-more');
+const topbarExtraTools = document.getElementById('topbar-extra-tools');
+if (mobileMoreBtn && topbarExtraTools) {
+  mobileMoreBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const opened = topbarExtraTools.classList.toggle('open');
+    mobileMoreBtn.classList.toggle('active', opened);
+    soundEngine.playClick();
+  });
+  document.addEventListener('click', (e) => {
+    if (!topbarExtraTools.contains(e.target) && e.target !== mobileMoreBtn) {
+      topbarExtraTools.classList.remove('open');
+      mobileMoreBtn.classList.remove('active');
+    }
+  });
+}
+
+const mobileSearchBtn = document.getElementById('btn-mobile-search');
+const trimSearchRow = document.querySelector('.trim-search-row');
+const trimSearchInput = document.getElementById('trim-search-input');
+if (mobileSearchBtn && trimSearchRow) {
+  mobileSearchBtn.addEventListener('click', () => {
+    const opened = trimSearchRow.classList.toggle('open');
+    mobileSearchBtn.classList.toggle('active', opened);
+    if (opened && trimSearchInput) trimSearchInput.focus();
+    soundEngine.playClick();
+  });
+}
 
 // Live Trim Search Filter
 document.getElementById('trim-search-input').addEventListener('input', (e) => {
