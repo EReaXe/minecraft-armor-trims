@@ -58,6 +58,17 @@ const ACTION_SOUNDS = {
   dye: { url: `${S1214}/item/armor/equip_leather1.ogg`, vol: 0.6, rate: 1.15 },
 };
 
+// 7 unique, unmistakable real Minecraft sounds — one for each biome theme!
+const BIOME_SOUNDS = {
+  village: { url: `${S1214}/block/bell/bell_use01.ogg`, vol: 0.56, rate: 1.0 },
+  snow: { url: `${S1214}/step/snow1.ogg`, vol: 0.72, rate: 0.96 },
+  ocean: { url: `${S1214}/block/conduit/activate.ogg`, vol: 0.52, rate: 1.05 },
+  lush: { url: `${S1214}/mob/axolotl/idle_water1.ogg`, vol: 0.68, rate: 1.0 },
+  deepdark: { url: `${S1214}/block/sculk_catalyst/bloom1.ogg`, vol: 0.72, rate: 1.0 },
+  nether: { url: `${S1214}/block/respawn_anchor/charge1.ogg`, vol: 0.56, rate: 1.0 },
+  end: { url: `${S1214}/mob/endermen/portal.ogg`, vol: 0.54, rate: 0.92 },
+};
+
 class SoundEngine {
   constructor() {
     this.enabled = true;
@@ -117,6 +128,11 @@ class SoundEngine {
 
   playClick() {
     this._playSpec(ACTION_SOUNDS.click, 0.02);
+  }
+
+  playBiome(envId = 'village') {
+    const spec = BIOME_SOUNDS[envId] || BIOME_SOUNDS.village;
+    this._playSpec(spec, 0.03);
   }
 }
 

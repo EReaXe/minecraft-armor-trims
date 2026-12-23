@@ -906,7 +906,7 @@ function renderTopControls() {
     btn.textContent = env.name.split(' ')[0];
     btn.title = `Ortam: ${env.name}`;
     btn.addEventListener('click', () => {
-      soundEngine.playClick();
+      soundEngine.playBiome(env.id);
       setEnvironment(env.id);
     });
     envSwitcherEl.appendChild(btn);
