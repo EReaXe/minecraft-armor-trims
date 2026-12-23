@@ -91,45 +91,45 @@ function build3DTridentGroup() {
     metalness: 0.4,
   });
 
-  // Long prismarine shaft held naturally upright in the fist (like in-game Minecraft!)
-  const shaft = new THREE.Mesh(new THREE.BoxGeometry(1.1 * PX, 23 * PX, 1.1 * PX), poleMat);
-  shaft.position.set(0, 2.5 * PX, 0);
+  // Long prismarine shaft gripped cleanly in the fist (shorter tail behind hand, long spear forward!)
+  const shaft = new THREE.Mesh(new THREE.BoxGeometry(1.05 * PX, 21 * PX, 1.05 * PX), poleMat);
+  shaft.position.set(0, 4.5 * PX, 0);
   shaft.castShadow = true;
   group.add(shaft);
 
   // Decorative collar ring just below the fork
-  const collar = new THREE.Mesh(new THREE.BoxGeometry(2.2 * PX, 1.6 * PX, 1.6 * PX), bandMat);
-  collar.position.set(0, 12.6 * PX, 0);
+  const collar = new THREE.Mesh(new THREE.BoxGeometry(2.1 * PX, 1.5 * PX, 1.5 * PX), bandMat);
+  collar.position.set(0, 13.6 * PX, 0);
   collar.castShadow = true;
   group.add(collar);
 
   // Fork crossbar
-  const crossbar = new THREE.Mesh(new THREE.BoxGeometry(5.2 * PX, 1.8 * PX, 1.3 * PX), poleMat);
-  crossbar.position.set(0, 14.2 * PX, 0);
+  const crossbar = new THREE.Mesh(new THREE.BoxGeometry(5.0 * PX, 1.7 * PX, 1.25 * PX), poleMat);
+  crossbar.position.set(0, 15.1 * PX, 0);
   crossbar.castShadow = true;
   group.add(crossbar);
 
   // Center prong (tallest, sharp glowing tip)
-  const midProng = new THREE.Mesh(new THREE.BoxGeometry(1.15 * PX, 5.8 * PX, 1.15 * PX), prongMat);
-  midProng.position.set(0, 17.8 * PX, 0);
+  const midProng = new THREE.Mesh(new THREE.BoxGeometry(1.1 * PX, 5.6 * PX, 1.1 * PX), prongMat);
+  midProng.position.set(0, 18.6 * PX, 0);
   midProng.castShadow = true;
   group.add(midProng);
 
   // Left & Right outer prongs
-  const sideGeo = new THREE.BoxGeometry(1.05 * PX, 4.5 * PX, 1.05 * PX);
+  const sideGeo = new THREE.BoxGeometry(1.0 * PX, 4.4 * PX, 1.0 * PX);
   const leftProng = new THREE.Mesh(sideGeo, prongMat);
-  leftProng.position.set(2.05 * PX, 17.1 * PX, 0);
+  leftProng.position.set(1.95 * PX, 17.9 * PX, 0);
   leftProng.castShadow = true;
   group.add(leftProng);
 
   const rightProng = new THREE.Mesh(sideGeo, prongMat);
-  rightProng.position.set(-2.05 * PX, 17.1 * PX, 0);
+  rightProng.position.set(-1.95 * PX, 17.9 * PX, 0);
   rightProng.castShadow = true;
   group.add(rightProng);
 
-  // Upright vertical spear grip with subtle ~15° forward lean (matches real Minecraft held Trident!)
-  group.rotation.set(0.26, 0, 0);
-  group.position.set(0, 0.2 * PX, 0.4 * PX);
+  // Authentic Minecraft 3rd-person Trident grip: angled cleanly forward-upward out of the fist
+  group.rotation.set(0.96, 0, 0);
+  group.position.set(0, -0.2 * PX, 0.4 * PX);
   return group;
 }
 
@@ -154,9 +154,11 @@ export async function buildExtrudedWeaponGroup(weaponId) {
   const sharedGeo = new THREE.BoxGeometry(voxelSize, voxelSize, voxelSize);
   const matPool = new Map();
 
-  // Bottom-left handle pixel sits near (3, 13) in 16x16 Minecraft item sprites
-  const gripX = 3;
-  const gripY = 13;
+  // Tune grip pixel & tilt per weapon type so axes, maces, and swords all sit authentically in the fist!
+  const isAxe = weaponId.includes('axe');
+  const isMace = weaponId === 'mace';
+  const gripX = isAxe ? 4 : 3;
+  const gripY = isAxe ? 12 : 13;
 
   const bladeHolder = new THREE.Group();
   for (let y = 0; y < 16; y++) {
@@ -180,15 +182,20 @@ export async function buildExtrudedWeaponGroup(weaponId) {
       }
 
       const cube = new THREE.Mesh(sharedGeo, mat);
-      // Place in YZ plane so the sword blade points forward (+Z) & upward (+Y) out of the hand!
-      cube.position.set(0, (gripY - y) * voxelSize, (x - gripX) * voxelSize);
+      // For axes, reflect pixels across the handle diagonal (x + y = 15) so the curved cutting blade faces FORWARD (+Z)!
+      const pxX = isAxe ? 15 - y : x;
+      const pxY = isAxe ? 15 - x : y;
+      // Place in YZ plane so the weapon points forward (+Z) & upward (+Y) out of the fist!
+      cube.position.set(0, (gripY - pxY) * voxelSize, (pxX - gripX) * voxelSize);
       cube.castShadow = true;
       bladeHolder.add(cube);
     }
   }
 
-  // Rotate slightly so diagonal 16x16 sprite points naturally forward-upward like held Minecraft weapons
-  bladeHolder.rotation.x = weaponId === 'trident' ? 0.55 : 0.35;
+  // Authentic Minecraft handheld angles:
+  // - Axe: blade faces forward (+Z), handle rises cleanly upright-forward
+  // - Swords & Mace: blade/head points forward-upward out of the hand
+  bladeHolder.rotation.x = isAxe ? -0.28 : isMace ? 0.12 : 0.25;
   group.add(bladeHolder);
   return group;
 }
