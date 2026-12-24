@@ -3,12 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>TrimForge 3D | Minecraft Armor Stand &amp; Trim Studio</title>
+    <title>TrimForge 3D</title>
     <meta
       name="description"
       content="TrimForge 3D: 360° dönebilen interaktif 3D Minecraft Zırh Standı, Oyuncu Skini, 18 Zırh Süslemesi, Bakır Zırh, Resmi Pelerinler, Elitra ve /summon Komut Stüdyosu."
     />
     <meta name="theme-color" content="#14131c" />
+    <link rel="stylesheet" href="./src/style.css" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=2" />
     <link rel="apple-touch-icon" href="./favicon.svg?v=2" />
     <link rel="manifest" href="./manifest.webmanifest?v=2" />
@@ -36,8 +37,8 @@
     <!-- Smooth Studio Opening Splash -->
     <div id="studio-splash" class="studio-splash" aria-hidden="true">
       <div class="splash-inner">
-        <img src="./favicon.svg?v=2" class="brand-logo-icon splash-logo-icon" alt="" />
-        <span id="splash-label" class="splash-label">TRIMFORGE 3D YÜKLENİYOR...</span>
+        <img src="./favicon.svg?v=2" width="44" height="44" class="brand-logo-icon splash-logo-icon" alt="" />
+        <span id="splash-label" class="splash-label">TRIMFORGE 3D</span>
       </div>
     </div>
 
@@ -49,7 +50,7 @@
             <span class="mc-badge">ENVANTER</span>
             <h2>ZIRH DOLABI</h2>
           </div>
-          <div class="armor-rating" title="Toplam Zırh Puanı">
+          <div class="armor-rating" title="Toplam Zırh Puanı" data-en-title="Total armor points">
             <span class="armor-rating-icon">🛡</span>
             <span id="armor-points-val">0</span><span class="armor-rating-max">/20</span>
           </div>
@@ -78,14 +79,14 @@
           <div class="left-top-stack">
             <div class="brand-left-group">
               <div class="brand-chip">
-                <img src="./favicon.svg?v=2" class="brand-logo-icon" alt="" />
+                <img src="./favicon.svg?v=2" width="22" height="22" class="brand-logo-icon" alt="" />
                 <span class="brand-text">TRIMFORGE 3D</span>
               </div>
-              <div class="control-pill-group model-switcher" id="model-mode-switcher" title="Zırh Standı veya Kendi Skinin">
-                <button class="env-pill active" data-model="stand">🪵 Stand</button>
-                <button class="env-pill" data-model="player">🧑 Skin</button>
+              <div class="control-pill-group model-switcher" id="model-mode-switcher" title="Zırh Standı veya Kendi Karakterin" data-en-title="Armor stand or player skin">
+                <button class="env-pill active" data-model="stand">🪵 Stant</button>
+                <button class="env-pill" data-model="player">🧑 Karakter</button>
               </div>
-              <button id="btn-accessories" class="icon-btn" title="Elitra, Pelerin, Silah ve Kalkan">
+              <button id="btn-accessories" class="icon-btn" title="Elitra, Pelerin, Silah ve Kalkan" data-en-title="Elytra, capes, weapons and shields">
                 <span>⚔</span> Aksesuar
               </button>
             </div>
@@ -93,26 +94,27 @@
             <!-- Floating Accessories Panel (Elytra / Capes / Weapons / Shields) -->
             <div id="accessory-panel" class="skin-panel hidden">
               <div class="skin-panel-head">
-                <span class="mc-badge smithing">AKSESUAR // 3D</span>
-                <button id="btn-close-acc" class="skin-collapse-btn" title="Kapat">✕</button>
+                <span class="mc-badge smithing" data-i18n="accBadge">AKSESUAR // 3D</span>
+                <button id="btn-close-acc" class="skin-collapse-btn" title="Kapat" data-en-title="Close">✕</button>
               </div>
               <div class="acc-grid">
                 <label class="acc-row">
-                  <span>Pelerin</span>
+                  <span data-i18n="accCape">Pelerin</span>
                   <select id="sel-back-acc" class="mc-select acc-select"></select>
                 </label>
+                <p id="cape-status" role="status"></p>
                 <div class="acc-row">
-                  <span>Elitra</span>
-                  <button id="btn-elytra-toggle" class="skin-chip acc-toggle-btn" title="Pelerin seçiliyse Elitra pelerin dokusunu alır!">
+                  <span data-i18n="accElytra">Elitra</span>
+                  <button id="btn-elytra-toggle" class="skin-chip acc-toggle-btn" title="Pelerin seçiliyse Elitra pelerin dokusunu alır!" data-en-title="Elytra use the selected cape texture">
                     Kapalı
                   </button>
                 </div>
                 <label class="acc-row">
-                  <span>Sağ El</span>
+                  <span data-i18n="accMainhand">Sağ El</span>
                   <select id="sel-mainhand" class="mc-select acc-select"></select>
                 </label>
                 <label class="acc-row">
-                  <span>Sol El</span>
+                  <span data-i18n="accOffhand">Sol El</span>
                   <select id="sel-offhand" class="mc-select acc-select"></select>
                 </label>
               </div>
@@ -121,8 +123,8 @@
             <!-- Floating Player Skin Controls Card (directly below Stand/Skin toggle) -->
             <div id="skin-panel" class="skin-panel hidden">
               <div class="skin-panel-head">
-                <span class="mc-badge">OYUNCU SKİNİ</span>
-                <button id="btn-toggle-skin-body" class="skin-collapse-btn" title="Paneli küçült / aç">▾</button>
+                <span class="mc-badge" data-i18n="skinBadge">OYUNCU GÖRÜNÜMÜ</span>
+                <button id="btn-toggle-skin-body" class="skin-collapse-btn" title="Paneli küçült / aç" data-en-title="Collapse or expand panel">▾</button>
               </div>
               <div id="skin-panel-body" class="skin-panel-body">
                 <div class="skin-search-row">
@@ -146,43 +148,41 @@
                 <div class="skin-quick-row">
                   <button id="btn-skin-steve" class="skin-chip active">Steve</button>
                   <button id="btn-skin-alex" class="skin-chip">Alex</button>
-                  <button id="btn-skin-slim" class="skin-chip" title="Kol kalınlığı: Klasik (4px) veya İnce (3px)">Kol: 4px</button>
-                  <button id="btn-skin-overlay" class="skin-chip active" title="2. Katman (Şapka, Ceket, Kollar)">Katman</button>
+                  <button id="btn-skin-slim" class="skin-chip" title="Kol kalınlığı: Klasik (4px) veya İnce (3px)" data-en-title="Arm width: classic (4 px) or slim (3 px)">Kol: 4px</button>
+                  <button id="btn-skin-overlay" class="skin-chip active" title="2. Katman (Şapka, Ceket, Kollar)" data-en-title="Outer layer (hat, jacket, sleeves)">Katman</button>
                 </div>
               </div>
             </div>
           </div>
 
           <div class="topbar-controls">
-            <div class="control-pill-group" id="env-switcher" title="Ortam Işığı"></div>
+            <select id="pose-select" class="mc-select" title="Zırh Standı Pozu" data-en-title="Armor stand pose"></select>
 
-            <select id="pose-select" class="mc-select" title="Zırh Standı Pozu"></select>
-
-            <button id="btn-glint" class="icon-btn" title="Büyü Parıltısı (Enchant Glint)">
+            <button id="btn-glint" class="icon-btn" title="Büyü Parıltısı" data-en-title="Enchantment glint">
               <span>✦</span> Büyü
             </button>
 
-            <button id="btn-focus-mode" class="icon-btn" title="Panelleri Gizle / Tam Ekran 3D (F)" aria-label="Tam Ekran 3D">
+            <button id="btn-focus-mode" class="icon-btn" title="Panelleri Gizle / Tam Ekran 3D (F)" data-en-title="Toggle full-screen 3D (F)" aria-label="Tam Ekran 3D" data-en-aria-label="Full-screen 3D">
               <span>⛶</span>
             </button>
 
-            <!-- Mobile-only overflow menu trigger (hidden on desktop) -->
-            <button id="btn-mobile-more" class="icon-btn mobile-more-btn" title="Diğer Araçlar" aria-label="Menü">
-              ⋯
+            <button id="btn-mobile-more" class="icon-btn mobile-more-btn" aria-expanded="false" aria-controls="topbar-extra-tools">
+              <span aria-hidden="true">⋯</span> <span data-i18n="toolsLabel">Araçlar</span>
             </button>
-
-            <!-- Desktop: display:contents (inline). Mobile: sleek dropdown menu -->
             <div id="topbar-extra-tools" class="topbar-extra-tools">
-              <button id="btn-autorotate" class="icon-btn" title="Otomatik 360° Döndür">
+              <div class="tool-heading" data-i18n="sceneLabel">Tema</div>
+              <div class="control-pill-group" id="env-switcher"></div>
+              <div class="tool-heading" data-i18n="toolsLabel">Araçlar</div>
+              <button id="btn-autorotate" class="icon-btn" title="Otomatik 360° Döndür" data-en-title="Rotate automatically">
                 <span>↻</span> 360°
               </button>
               <div class="png-menu-wrap">
-                <button id="btn-screenshot" class="icon-btn" title="PNG Ekran Görüntüsü İndir">
+                <button id="btn-screenshot" class="icon-btn" title="PNG Ekran Görüntüsü İndir" data-en-title="Download PNG">
                   <span>📷</span> <span data-i18n="pngBtn">PNG</span>
                 </button>
                 <div id="png-popover" class="png-popover hidden">
                   <button id="btn-png-transparent" class="png-opt-btn" data-i18n="pngTransparent">
-                    ✦ Şeffaf PNG (Thumbnail)
+                    ✦ Şeffaf PNG
                   </button>
                   <button id="btn-png-studio" class="png-opt-btn" data-i18n="pngStudio">
                     🎴 Vitrin Kartı (Yatay 16:9)
@@ -192,17 +192,17 @@
                   </button>
                 </div>
               </div>
-              <button id="btn-share-code" class="icon-btn accent-btn" title="Tasarım Kodu Oluştur / Yükle (MCZ-...)">
+              <button id="btn-share-code" class="icon-btn accent-btn" title="Tasarım Kodu Oluştur / Yükle (MCZ-...)" data-en-title="Create or load an MCZ design code">
                 <span>🔗</span> <span data-i18n="codeBtn">Kod</span>
               </button>
-              <button id="btn-command" class="icon-btn" title="Minecraft 1.21 Komutu Üret">
+              <button id="btn-command" class="icon-btn" title="Minecraft 1.21 Komutu Üret" data-en-title="Generate a Minecraft command">
                 <span>&lt;/&gt;</span> <span data-i18n="cmdBtn">Komut</span>
               </button>
-              <button id="btn-lang" class="icon-btn" title="Dil Değiştir / Switch Language">
+              <button id="btn-lang" class="icon-btn" title="Dil Değiştir" data-en-title="Change language">
                 TR
               </button>
-              <button id="btn-help" class="icon-btn" title="Nasıl Kullanılır? (Rehber)" aria-label="Rehber">
-                <span>?</span>
+              <button id="btn-help" class="icon-btn" title="Nasıl Kullanılır? (Rehber)" data-en-title="Open guide" aria-label="Rehber" data-en-aria-label="Guide">
+                <span data-i18n="guideLabel">Rehber</span>
               </button>
             </div>
           </div>
@@ -215,7 +215,7 @@
         <div class="equipped-hud">
           <div class="hud-label" data-i18n="equippedLabel">KUŞANILAN</div>
           <div id="equipped-slots" class="equipped-slots"></div>
-          <div class="cam-preset-stack" id="cam-presets" title="Kamera Açıları">
+          <div class="cam-preset-stack" id="cam-presets" title="Kamera Açıları" data-en-title="Camera views">
             <button class="cam-pill" data-cam="front" data-i18n="camFront">Ön</button>
             <button class="cam-pill" data-cam="side" data-i18n="camSide">Yan</button>
             <button class="cam-pill" data-cam="back" data-i18n="camBack">Arka</button>
@@ -231,12 +231,12 @@
         <!-- Bottom Stage Actions -->
         <footer class="stage-bottombar">
           <div class="bottom-left-group">
-            <button id="btn-feedback" class="feedback-pill" title="Geri Bildirim, İletişim & Lisans">
+            <button id="btn-feedback" class="feedback-pill" title="Geri Bildirim, İletişim & Lisans" data-en-title="Feedback, contact and license">
               <span>💬</span> İletişim &amp; Lisans
             </button>
           </div>
           <div class="stage-quick-actions">
-            <button id="btn-undo" class="action-btn" title="Geri Al (Ctrl+Z)" disabled>↶</button>
+            <button id="btn-undo" class="action-btn" title="Geri Al (Ctrl+Z)" data-en-title="Undo (Ctrl+Z)" disabled>↶</button>
             <button id="btn-randomize" class="action-btn mc-green-btn">🎲 Rastgele Tasarla</button>
             <button id="btn-clear-all" class="action-btn danger">✕ Temizle</button>
           </div>
@@ -244,7 +244,7 @@
       </main>
 
       <!-- MOBILE TAB SWITCHER (visible only on phones/tablets <= 900px) -->
-      <nav id="mobile-tab-bar" class="mobile-tab-bar" aria-label="Mobil Menü">
+      <nav id="mobile-tab-bar" class="mobile-tab-bar" aria-label="Mobil Menü" data-en-aria-label="Mobile menu">
         <button class="mobile-tab-btn active" data-mobile-tab="armor">🛡 Zırhlar</button>
         <button class="mobile-tab-btn" data-mobile-tab="trims">✦ Süsleme</button>
         <button class="mobile-tab-btn" data-mobile-tab="presets">★ Setler (16)</button>
@@ -257,7 +257,7 @@
             <span class="mc-badge smithing">DEMİRCİ MASASI</span>
             <h2>ZIRH SÜSLEME</h2>
           </div>
-          <button id="btn-apply-trim-all" class="mini-apply-btn" title="Seçili şablon ve madeni kuşanılan tüm zırhlara uygula">
+          <button id="btn-apply-trim-all" class="mini-apply-btn" title="Seçili şablon ve madeni kuşanılan tüm zırhlara uygula" data-en-title="Apply the selected template and material to all equipped armor">
             Tüm Sete Uygula
           </button>
         </div>
@@ -276,10 +276,10 @@
           <div class="section-mini-header">
             <span data-i18n="step2Trim">2. Süsleme Şablonu Sürükle</span>
             <div class="trim-header-right">
-              <button id="btn-mobile-search" class="mobile-search-btn" title="Şablon Ara" aria-label="Şablon Ara">
+              <button id="btn-mobile-search" class="mobile-search-btn" title="Şablon Ara" data-en-title="Search templates" aria-label="Şablon Ara" data-en-aria-label="Search templates">
                 🔍
               </button>
-              <div class="mode-toggle" id="trim-drop-mode" title="Şablonu zırh standına bıraktığında tek parçaya mı yoksa tüm sete mi uygulansın?">
+              <div class="mode-toggle" id="trim-drop-mode" title="Şablonu zırh standına bıraktığında tek parçaya mı yoksa tüm sete mi uygulansın?" data-en-title="Apply trims to one piece or the whole set">
                 <button data-mode="single" class="active">Tek Parça</button>
                 <button data-mode="all">Tüm Set</button>
               </div>
@@ -332,14 +332,14 @@
     </div>
 
     <!-- First-Visit Interactive Tutorial Modal -->
-    <div id="tutorial-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Zırh Atölyesi Rehberi">
+    <div id="tutorial-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Zırh Atölyesi Rehberi" data-en-aria-label="Armor studio guide">
       <div class="modal-card tutorial-card">
         <div class="modal-head">
           <div>
-            <span class="mc-badge">HOŞ GELDİN // REHBER</span>
+            <span class="mc-badge" data-i18n="guideIntro">HOŞ GELDİN // REHBER</span>
             <h3 id="tut-brand-title">TRIMFORGE 3D</h3>
           </div>
-          <button id="btn-close-tutorial" class="icon-btn" aria-label="Kapat">✕</button>
+          <button id="btn-close-tutorial" class="icon-btn" aria-label="Kapat" data-en-aria-label="Close">✕</button>
         </div>
 
         <div id="tutorial-slides" class="tutorial-slides">
@@ -348,10 +348,10 @@
               <div class="tut-orbit-card">
                 <img
                   src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/armor_stand.png"
-                  alt="Zırh Standı"
+                  alt="Zırh Standı" data-en-alt="Armor stand"
                   class="tut-sprite lg"
                 />
-                <span>Zırh Standı</span>
+                <span data-i18n="standLabel">Zırh Standı</span>
               </div>
               <div class="tut-orbit-ring">
                 <span class="tut-spin-arrow">↻ 360°</span>
@@ -360,157 +360,133 @@
               <div class="tut-orbit-card accent">
                 <img
                   src="https://mc-heads.net/avatar/MHF_Steve/48"
-                  alt="Oyuncu Skini"
+                  alt="Oyuncu Görünümü" data-en-alt="Player skin"
                   class="tut-sprite lg skin-head"
                 />
-                <span>Kendi Skinin</span>
+                <span data-i18n="yourSkin">Kendi Karakterin</span>
               </div>
             </div>
-            <h4>1. 360° İncele &amp; Kendi Skininde Dene</h4>
-            <p>
-              Modeli her açıdan döndür veya soldaki <strong>Ön / Yan / Arka</strong> tuşlarıyla tek tıkla açı değiştir.
-              Üstten <strong>🧑 Skin</strong> moduna geçip Minecraft adını yazarak ya da <strong>.png</strong> yükleyerek
-              zırhları doğrudan kendi karakterinde dene!
-            </p>
+            <h4 data-i18n="guideTitle1">1. Karakterini 360° incele</h4>
+            <p data-i18n="guideText1">Modeli sürükleyerek döndür veya Ön, Yan ve Arka düğmelerini kullan. Karakter sekmesinde Minecraft adını gir ya da bir PNG yükleyerek zırhı kendi karakterinde dene.</p>
           </div>
 
           <div class="tutorial-slide" data-step="1">
             <div class="tut-visual-stage tut-vis-drag">
               <div class="tut-mini-inv">
                 <div class="tut-slot">
-                  <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/netherite_helmet.png" alt="Netherit Miğfer" class="tut-sprite" />
+                  <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/netherite_helmet.png" alt="Netherit Miğfer" data-en-alt="Netherite helmet" class="tut-sprite" />
                 </div>
                 <div class="tut-slot">
-                  <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/diamond_chestplate.png" alt="Elmas Göğüslük" class="tut-sprite" />
+                  <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/diamond_chestplate.png" alt="Elmas Göğüslük" data-en-alt="Diamond chestplate" class="tut-sprite" />
                 </div>
                 <div class="tut-slot highlight">
-                  <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/copper_chestplate.png" alt="Bakır Göğüslük" class="tut-sprite tut-drag-anim" />
+                  <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/copper_chestplate.png" alt="Bakır Göğüslük" data-en-alt="Copper chestplate" class="tut-sprite tut-drag-anim" />
                 </div>
                 <div class="tut-slot">
-                  <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/golden_boots.png" alt="Altın Bot" class="tut-sprite" />
+                  <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/golden_boots.png" alt="Altın Bot" data-en-alt="Golden boots" class="tut-sprite" />
                 </div>
               </div>
               <span class="tut-flow-arrow">➜</span>
               <div class="tut-drop-zone">
-                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/armor_stand.png" alt="Stand" class="tut-sprite lg" />
-                <span class="tut-drop-tag">Bırak!</span>
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/armor_stand.png" alt="Stant" data-en-alt="Armor stand" class="tut-sprite lg" />
+                <span class="tut-drop-tag" data-i18n="dropHere">Bırak!</span>
               </div>
             </div>
-            <h4>2. Zırhları Sürükle &amp; Deri Boya</h4>
-            <p>
-              <strong>Bakır Zırh</strong> dahil 8 resmi seti sürükleyip 3D standa bırak veya tek tıkla / <strong>Tam Set</strong>
-              ile kuşan. Deri zırhları alttaki 17 boyayla renklendirebilir, yanlış bir hamlede <strong>↶ (Ctrl+Z)</strong> ile
-              geri alabilirsin.
-            </p>
+            <h4 data-i18n="guideTitle2">2. Zırh kuşan ve deriyi boya</h4>
+            <p data-i18n="guideText2">Bakır dahil sekiz zırh türünden bir parça seç veya standa sürükle. Tam Set ile tüm parçaları kuşan. Deri zırhı renk paletinden boya. Son işlemini Ctrl+Z ile geri alabilirsin.</p>
           </div>
 
           <div class="tutorial-slide" data-step="2">
             <div class="tut-visual-stage tut-vis-smithing">
               <div class="tut-smith-slot">
-                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/silence_armor_trim_smithing_template.png" alt="Sessizlik Şablonu" class="tut-sprite" />
-                <span>Şablon</span>
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/silence_armor_trim_smithing_template.png" alt="Sessizlik Şablonu" data-en-alt="Silence template" class="tut-sprite" />
+                <span data-i18n="template">Şablon</span>
               </div>
               <span class="tut-plus">+</span>
               <div class="tut-smith-slot">
-                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/netherite_chestplate.png" alt="Zırh" class="tut-sprite" />
-                <span>Zırh</span>
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/netherite_chestplate.png" alt="Zırh" data-en-alt="Armor" class="tut-sprite" />
+                <span data-i18n="armor">Zırh</span>
               </div>
               <span class="tut-plus">+</span>
               <div class="tut-smith-slot glow-amethyst">
-                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/amethyst_shard.png" alt="Ametist" class="tut-sprite" />
-                <span>Maden</span>
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/amethyst_shard.png" alt="Ametist" data-en-alt="Amethyst" class="tut-sprite" />
+                <span data-i18n="mineral">Maden</span>
               </div>
               <span class="tut-flow-arrow">➜</span>
               <div class="tut-smith-slot result-glow">
-                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/diamond_chestplate.png" alt="Süslü Zırh" class="tut-sprite" />
-                <span>Süslü ✦</span>
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/diamond_chestplate.png" alt="Süslü Zırh" data-en-alt="Trimmed armor" class="tut-sprite" />
+                <span data-i18n="trimmed">Süslü ✦</span>
               </div>
             </div>
-            <h4>3. Demirci Masası &amp; Bulunma Yerleri</h4>
-            <p>
-              Önce 11 madenden birini seç, ardından 18 süsleme şablonunu sürükleyip zırhın istediğin parçasına bırak.
-              Şablonların üstüne mouse ile gelerek <strong>oyun içinde nerede bulunduğunu</strong> görebilir, arama kutusuyla
-              hızlıca filtreleyebilirsin.
-            </p>
+            <h4 data-i18n="guideTitle3">3. Zırhını süsle</h4>
+            <p data-i18n="guideText3">11 madenden birini seç. 18 şablondan birini zırha sürükle veya Tüm Sete Uygula düğmesini kullan. Şablon ya da yapı adına göre arama yap. Bulunduğu yeri öğrenmek için işaretçiyi şablonun üzerinde tut.</p>
           </div>
 
           <div class="tutorial-slide" data-step="3">
             <div class="tut-visual-stage tut-vis-extras">
               <div class="tut-extra-tile">
-                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/elytra.png" alt="Pelerinli Elitra" class="tut-sprite" />
-                <span>Elitra &amp; Pelerin</span>
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/elytra.png" alt="Pelerinli Elitra" data-en-alt="Elytra with cape" class="tut-sprite" />
+                <span data-i18n="wings">Elitra &amp; Pelerin</span>
               </div>
               <div class="tut-extra-tile">
-                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/mace.png" alt="Silahlar" class="tut-sprite" />
-                <span>3D Silahlar</span>
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/mace.png" alt="Silahlar" data-en-alt="Weapons" class="tut-sprite" />
+                <span data-i18n="weapons">3D Silahlar</span>
               </div>
               <div class="tut-extra-tile">
-                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/enchanted_book.png" alt="Büyü" class="tut-sprite" />
-                <span>✦ Büyü &amp; Poz</span>
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/enchanted_book.png" alt="Büyü" data-en-alt="Glint" class="tut-sprite" />
+                <span data-i18n="poseGlint">✦ Büyü &amp; Poz</span>
               </div>
               <div class="tut-extra-tile">
-                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/nether_star.png" alt="16 Set" class="tut-sprite" />
-                <span>16 Efsane Set</span>
+                <img src="https://raw.githubusercontent.com/misode/mcmeta/assets/assets/minecraft/textures/item/nether_star.png" alt="16 Set" data-en-alt="16 sets" class="tut-sprite" />
+                <span data-i18n="legendary">16 Efsane Set</span>
               </div>
             </div>
-            <h4>4. Pelerinli Elitra, Silahlar, Kalkan &amp; Pozlar</h4>
-            <p>
-              Üst soldaki <strong>⚔ Aksesuar</strong> menüsünden 7 resmi Mojang pelerini, <strong>pelerin dokulu Elitra</strong>,
-              3D kılıç/topuz/mızrak ve kalkan tak. <strong>5 poz</strong>, <strong>✦ Büyü parıltısı</strong> ve
-              <strong>16 Hazır Efsane Set</strong> ile kombinini tamamla!
-            </p>
+            <h4 data-i18n="guideTitle4">4. Aksesuar, büyü ve poz seç</h4>
+            <p data-i18n="guideText4">Aksesuar menüsünden pelerin, elitra, silah ve kalkan seç. Beş pozu ve büyü parıltısını dene veya 16 hazır setten birini yükle. Küçük ekranlarda poz ve büyü ayarları Araçlar menüsünde.</p>
           </div>
 
           <div class="tutorial-slide" data-step="4">
             <div class="tut-visual-stage tut-vis-card-preview">
               <img
                 src="./tutorial-card-preview.png"
-                alt="Örnek Vitrin Kartı PNG"
+                alt="Örnek Vitrin Kartı PNG" data-en-alt="Sample showcase card"
                 class="tut-card-preview-img"
               />
             </div>
-            <h4>5. Vitrin Kartı PNG, Kayıt Slotları &amp; Paylaş</h4>
-            <p>
-              <strong>📷 PNG</strong> menüsünden arka plansız <strong>Şeffaf PNG</strong> ya da yukarıdaki gibi
-              skin adın, zırh/süsleme dökümün, <code>MCZ-...</code> kodun ve tarihle birlikte
-              <strong>🎴 Vitrin Kartı PNG</strong> indir! Tasarımını <strong>💾 Benim</strong> (8 slot) kısmına
-              kaydedebilir, <strong>🔗 Kod</strong> ile paylaşabilir veya <strong>&lt;/&gt; Komut</strong> ile
-              oyununa çağırabilirsin.
-            </p>
+            <h4 data-i18n="guideTitle5">5. Kaydet ve paylaş</h4>
+            <p data-i18n="guideText5">Araçlar menüsündeki PNG seçeneğiyle şeffaf görsel veya vitrin kartı indir. Benim bölümünde sekiz tasarım saklayabilirsin. Kod ile tasarımını paylaş, Komut ile oyunda kullan.</p>
           </div>
         </div>
 
         <div class="tutorial-footer">
           <div id="tutorial-dots" class="tutorial-dots">
-            <button class="tut-dot active" data-goto="0" aria-label="Adım 1"></button>
-            <button class="tut-dot" data-goto="1" aria-label="Adım 2"></button>
-            <button class="tut-dot" data-goto="2" aria-label="Adım 3"></button>
-            <button class="tut-dot" data-goto="3" aria-label="Adım 4"></button>
-            <button class="tut-dot" data-goto="4" aria-label="Adım 5"></button>
+            <button class="tut-dot active" data-goto="0" aria-label="Adım 1" data-en-aria-label="Step 1"></button>
+            <button class="tut-dot" data-goto="1" aria-label="Adım 2" data-en-aria-label="Step 2"></button>
+            <button class="tut-dot" data-goto="2" aria-label="Adım 3" data-en-aria-label="Step 3"></button>
+            <button class="tut-dot" data-goto="3" aria-label="Adım 4" data-en-aria-label="Step 4"></button>
+            <button class="tut-dot" data-goto="4" aria-label="Adım 5" data-en-aria-label="Step 5"></button>
           </div>
           <div class="tutorial-nav-btns">
-            <button id="btn-tut-skip" class="action-btn">Atla</button>
-            <button id="btn-tut-prev" class="action-btn hidden">← Geri</button>
-            <button id="btn-tut-next" class="action-btn primary">İleri →</button>
+            <button id="btn-tut-skip" class="action-btn" data-i18n="tutSkip">Atla</button>
+            <button id="btn-tut-prev" class="action-btn hidden" data-i18n="tutPrev">← Geri</button>
+            <button id="btn-tut-next" class="action-btn primary" data-i18n="tutNext">İleri →</button>
           </div>
         </div>
       </div>
     </div>
 
     <!-- Feedback & Contact Modal -->
-    <div id="feedback-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Geri Bildirim ve İletişim">
+    <div id="feedback-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Geri Bildirim ve İletişim" data-en-aria-label="Feedback and contact">
       <div class="modal-card feedback-card">
         <div class="modal-head">
           <div>
-            <span class="mc-badge">GERİ BİLDİRİM // İLETİŞİM</span>
+            <span class="mc-badge" data-i18n="contactBadge">GERİ BİLDİRİM // İLETİŞİM</span>
             <h3>BANA ULAŞ</h3>
           </div>
-          <button id="btn-close-feedback" class="icon-btn" aria-label="Kapat">✕</button>
+          <button id="btn-close-feedback" class="icon-btn" aria-label="Kapat" data-en-aria-label="Close">✕</button>
         </div>
 
-        <p class="modal-desc">
-          Siteyle ilgili önerilerin, hata bildirimlerin veya eklenmesini istediğin fikirler için bana aşağıdaki adreslerden ulaşabilirsin:
-        </p>
+        <p class="modal-desc" data-i18n="feedbackDesc">Önerilerini, hata bildirimlerini ve özellik isteklerini aşağıdaki adreslerden bana iletebilirsin.</p>
 
         <div class="contact-list">
           <div class="contact-row">
@@ -518,17 +494,17 @@
               <span class="contact-label">🎮 Discord</span>
               <span id="contact-discord-val" class="contact-val"></span>
             </div>
-            <button id="btn-copy-discord" class="action-btn">📋 Kopyala</button>
+            <button id="btn-copy-discord" class="action-btn" data-i18n="codeCopy">📋 Kopyala</button>
           </div>
 
           <div class="contact-row">
             <div class="contact-info">
-              <span class="contact-label">✉ E-Posta</span>
+              <span class="contact-label" data-i18n="email">✉ E-Posta</span>
               <span id="contact-email-val" class="contact-val"></span>
             </div>
             <div class="contact-btn-group">
-              <button id="btn-copy-email" class="action-btn">📋 Kopyala</button>
-              <a id="btn-mailto-email" class="action-btn primary" href="#">Mail At</a>
+              <button id="btn-copy-email" class="action-btn" data-i18n="codeCopy">📋 Kopyala</button>
+              <a id="btn-mailto-email" class="action-btn primary" href="#" data-i18n="sendEmail">E-posta gönder</a>
             </div>
           </div>
         </div>
@@ -538,48 +514,44 @@
             NOT AN OFFICIAL MINECRAFT PRODUCT. NOT APPROVED BY OR ASSOCIATED WITH MOJANG OR MICROSOFT.
           </p>
           <p class="legal-tr">
-            Resmi bir Minecraft ürünü değildir. Mojang veya Microsoft tarafından onaylanmamış ya da ilişkili değildir.
+            Resmî bir Minecraft ürünü değildir. Mojang veya Microsoft tarafından onaylanmamış ya da ilişkili değildir.
           </p>
           <div class="legal-meta">
             <span>© 2026 Lurall • TrimForge 3D</span>
-            <span>Varlıklar: Three.js • misode/mcmeta • mcasset.cloud</span>
+            <span data-i18n="assets">Varlıklar: Three.js • misode/mcmeta • mcasset.cloud</span>
           </div>
         </div>
       </div>
     </div>
 
     <!-- Design Code Share & Load Modal -->
-    <div id="code-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Tasarım Kodu Paylaş ve Yükle">
+    <div id="code-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Tasarım Kodu Paylaş ve Yükle" data-en-aria-label="Share or load a design">
       <div class="modal-card code-modal-card">
         <div class="modal-head">
           <div>
-            <span class="mc-badge">TASARIM KODU // PAYLAŞ</span>
+            <span class="mc-badge" data-i18n="shareBadge">TASARIM KODU // PAYLAŞ</span>
             <h3>KOD OLUŞTUR &amp; YÜKLE</h3>
           </div>
-          <button id="btn-close-code-modal" class="icon-btn" aria-label="Kapat">✕</button>
+          <button id="btn-close-code-modal" class="icon-btn" aria-label="Kapat" data-en-aria-label="Close">✕</button>
         </div>
 
-        <p class="modal-desc">
-          Mevcut tasarımının kısa kodu aşağıda! Arkadaşına bu kodu veya linki göndererek aynı tasarımı tek tıkla açmasını sağlayabilirsin:
-        </p>
+        <p class="modal-desc" data-i18n="shareDesc">Arkadaşların aynı tasarımı açabilsin diye bu kodu veya bağlantıyı paylaş.</p>
 
         <div class="code-output-row">
           <code id="design-code-output" class="design-code-pill">MCZ-</code>
-          <button id="btn-copy-design-code" class="action-btn primary">📋 Kopyala</button>
-          <button id="btn-copy-share-link" class="action-btn">🔗 Link</button>
+          <button id="btn-copy-design-code" class="action-btn primary" data-i18n="codeCopy">📋 Kopyala</button>
+          <button id="btn-copy-share-link" class="action-btn">🔗 Bağlantı</button>
         </div>
 
         <div class="code-divider"></div>
 
-        <p class="modal-desc">
-          Bir arkadaşının gönderdiği <strong>MCZ-...</strong> kodunu (veya paylaşım linkini) buraya yapıştırıp yükle:
-        </p>
+        <p class="modal-desc" data-i18n="loadDesc">Yüklemek istediğin tasarımın MCZ kodunu veya paylaşım bağlantısını yapıştır.</p>
         <div class="code-import-row">
           <input
             id="design-code-input"
             type="text"
             class="skin-input code-input"
-            placeholder="MCZ-... kodunu veya linki yapıştır"
+            placeholder="MCZ-... kodunu veya bağlantıyı yapıştır"
           />
           <button id="btn-load-design-code" class="action-btn primary">⚡ Yükle</button>
         </div>
@@ -587,20 +559,20 @@
     </div>
 
     <!-- Minecraft Command & Survival Cost Modal -->
-    <div id="command-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Oyun İçi Komut Üretici">
+    <div id="command-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Oyun İçi Komut Üretici" data-en-aria-label="Command generator">
       <div class="modal-card">
         <div class="modal-head">
           <div>
-            <span class="mc-badge">MİNECRAFT KOMUT &amp; SURVİVAL</span>
+            <span class="mc-badge" data-i18n="cmdBadge">MINECRAFT KOMUTU // HAYATTA KALMA</span>
             <h3>KOMUT ÜRETİCİ &amp; MALİYET</h3>
           </div>
-          <button id="btn-close-modal" class="icon-btn" aria-label="Kapat">✕</button>
+          <button id="btn-close-modal" class="icon-btn" aria-label="Kapat" data-en-aria-label="Close">✕</button>
         </div>
 
         <div class="cmd-version-row">
           <span class="cmd-ver-label">Oyun Sürümü:</span>
           <div class="mode-toggle" id="cmd-version-toggle">
-            <button data-ver="1.21.5+" class="active">1.21.5+ / 2026 (Bakır Uyumlu)</button>
+            <button data-ver="1.21.5+" class="active" data-i18n="copperVersion">1.21.5+ / 2026 (Bakır Uyumlu)</button>
             <button data-ver="1.21.4">1.21 – 1.21.4</button>
           </div>
         </div>
@@ -609,7 +581,7 @@
 
         <div class="survival-cost-box">
           <div class="section-mini-header">
-            <span>⛏ Hayatta Kalma (Survival) Malzeme Listesi</span>
+            <span>⛏ Hayatta Kalma Malzeme Listesi</span>
           </div>
           <div id="survival-cost-list" class="survival-cost-list"></div>
         </div>

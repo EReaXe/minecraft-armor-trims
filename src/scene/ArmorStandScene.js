@@ -851,12 +851,12 @@ export class ArmorStandScene {
     }
   }
 
-  setBackAccessory(capeId, elytraEnabled = false) {
+  setBackAccessory(capeId, elytraEnabled = false, playerCape = null) {
     const token = ++this.backRequestToken;
     this._disposeGroupChildren(this.backHolder);
     this._rebuildGlintList();
     if (!elytraEnabled && (!capeId || capeId === 'none')) return;
-    buildBackAccessoryGroup(capeId, elytraEnabled)
+    buildBackAccessoryGroup(capeId, elytraEnabled, playerCape)
       .then((acc) => {
         if (this.backRequestToken !== token) return;
         this._disposeGroupChildren(this.backHolder);
