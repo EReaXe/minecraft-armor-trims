@@ -824,14 +824,16 @@ function renderTrims() {
   trimGridEl.innerHTML = '';
   const activeMin = getMineral(state.activeMineral);
   const mineralIcon = getVanillaMineralIconUrl(state.activeMineral);
-  const query = state.trimSearchQuery.trim().toLocaleLowerCase('tr');
+  const query = state.trimSearchQuery.trim();
+  const trQuery = query.toLocaleLowerCase('tr');
+  const enQuery = query.toLowerCase();
 
   const filtered = TRIM_PATTERNS.filter((pat) => {
     if (!query) return true;
     return (
-      pat.name.toLocaleLowerCase('tr').includes(query) ||
-      pat.en.toLowerCase().includes(query) ||
-      pat.origin.toLocaleLowerCase('tr').includes(query)
+      pat.name.toLocaleLowerCase('tr').includes(trQuery) ||
+      pat.en.toLowerCase().includes(enQuery) ||
+      pat.origin.toLocaleLowerCase('tr').includes(trQuery)
     );
   });
 
