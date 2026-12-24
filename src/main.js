@@ -1771,7 +1771,12 @@ if (mobileSearchBtn && trimSearchRow) {
   mobileSearchBtn.addEventListener('click', () => {
     const opened = trimSearchRow.classList.toggle('open');
     mobileSearchBtn.classList.toggle('active', opened);
-    if (opened && trimSearchInput) trimSearchInput.focus();
+    if (opened) {
+      trimSearchInput.focus();
+    } else if (trimSearchInput.value) {
+      trimSearchInput.value = '';
+      trimSearchInput.dispatchEvent(new Event('input'));
+    }
     soundEngine.playClick();
   });
 }
