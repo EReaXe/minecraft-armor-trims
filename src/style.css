@@ -1359,6 +1359,23 @@ img {
   white-space: normal;
 }
 
+/* On PC (> 900px), #env-switcher sits directly in the topbar as a crisp inline horizontal pill bar */
+@media (min-width: 901px) {
+  .topbar-controls > #env-switcher {
+    grid-column: auto;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 2px;
+  }
+  .topbar-controls > #env-switcher .env-pill {
+    padding: 4px 8px;
+    min-height: 27px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
+
 .topbar-extra-tools .icon-btn {
   width: 100%;
   min-height: 32px;
