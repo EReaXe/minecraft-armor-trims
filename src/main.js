@@ -979,7 +979,32 @@ function renderTopControls() {
     scene.setPose(state.pose);
     soundEngine.playClick();
   });
+
+  syncEnvSwitcherPlacement();
 }
+
+// Keep #env-switcher directly visible in the topbar on PC (> 900px),
+// and tucked inside the "Araçlar" dropdown menu on mobile (<= 900px).
+function syncEnvSwitcherPlacement() {
+  const topbarControls = document.querySelector('.topbar-controls');
+  const extraTools = document.getElementById('topbar-extra-tools');
+  const sceneHeading = extraTools?.querySelector('.tool-heading[data-i18n="sceneLabel"]');
+  if (!topbarControls || !extraTools || !envSwitcherEl) return;
+
+  if (window.innerWidth > 900) {
+    if (envSwitcherEl.parentElement !== topbarControls) {
+      topbarControls.insertBefore(envSwitcherEl, poseSelectEl);
+    }
+    if (sceneHeading) sceneHeading.style.display = 'none';
+  } else {
+    if (envSwitcherEl.parentElement !== extraTools) {
+      if (sceneHeading) sceneHeading.after(envSwitcherEl);
+      else extraTools.prepend(envSwitcherEl);
+    }
+    if (sceneHeading) sceneHeading.style.display = '';
+  }
+}
+window.addEventListener('resize', syncEnvSwitcherPlacement);
 
 function updateContextualControls() {
   const dyeSectionEl = document.querySelector('.dye-section');
