@@ -316,7 +316,8 @@ function renderSnowyPeaks(ctx, time) {
     }
   }
 
-  // Frosted Minecraft Spruce Pine Trees
+  // Frosted Minecraft Spruce Pine Trees with twinkling Christmas ornaments & golden star toppers!
+  const ornamentColors = ['#ff3b4e', '#ffd447', '#3ee8ff', '#ff70d9', '#6eff7a'];
   [22, 38, 66, 244, 266, 294].forEach((tx, idx) => {
     const ty = 132 + (idx % 2) * 4;
     px(ctx, tx + 3, ty + 12, 2, 8, '#2b2019');
@@ -327,6 +328,20 @@ function renderSnowyPeaks(ctx, time) {
     px(ctx, tx + 2, ty, 4, 1, '#e8f5ff');
     px(ctx, tx + 1, ty + 4, 6, 1, '#d4ecff');
     px(ctx, tx, ty + 8, 8, 1, '#c4e3fa');
+    // Glowing golden star topper on the taller trees
+    const starGlow = Math.sin(time * 2.4 + idx) > -0.2;
+    px(ctx, tx + 3, ty - 2, 2, 2, starGlow ? '#ffe866' : '#f5b942');
+    // Twinkling pixel Christmas ornaments (red, gold, cyan, pink, green)
+    const phase = Math.floor(time * 1.8 + idx);
+    const c1 = ornamentColors[(phase + idx) % ornamentColors.length];
+    const c2 = ornamentColors[(phase + idx + 2) % ornamentColors.length];
+    const c3 = ornamentColors[(phase + idx + 4) % ornamentColors.length];
+    px(ctx, tx + 2, ty + 2, 1, 1, c1);
+    px(ctx, tx + 5, ty + 6, 1, 1, c2);
+    px(ctx, tx + 2, ty + 6, 1, 1, c3);
+    px(ctx, tx + 1, ty + 10, 1, 1, c2);
+    px(ctx, tx + 6, ty + 10, 1, 1, c1);
+    px(ctx, tx + 4, ty + 10, 1, 1, '#fff6c2');
   });
 
   // Tiny cozy Snow Igloo with glowing warm lantern window
