@@ -309,9 +309,31 @@ function equipArmorPiece(slot, materialId, options = {}) {
   refreshUI();
 }
 
+function toggleArmorPiece(slot, materialId, options = {}) {
+  const cur = state.equipped[slot];
+  if (cur && cur.material === materialId) {
+    unequipSlot(slot);
+    showToast(`${ARMOR_MATERIALS[materialId].name} ${getSlotMeta(slot).name} çıkarıldı.`, '#9b99b2');
+    return;
+  }
+  equipArmorPiece(slot, materialId, options);
+}
+
 function equipFullSet(materialId) {
   const mat = ARMOR_MATERIALS[materialId];
   if (!mat) return;
+  const allEquipped = mat.slots.every((slot) => state.equipped[slot]?.material === materialId);
+  if (allEquipped) {
+    pushUndoSnapshot();
+    mat.slots.forEach((slot) => {
+      state.equipped[slot] = null;
+      scene.setArmorSlot(slot, null, false);
+    });
+    soundEngine.playUnequip();
+    showToast(`${mat.name} seti çıkarıldı.`, '#9b99b2');
+    refreshUI();
+    return;
+  }
   pushUndoSnapshot();
   mat.slots.forEach((slot) => {
     equipArmorPiece(slot, materialId, { preserveTrim: true, silent: true, skipUndo: true });
@@ -1016,7 +1038,7 @@ function attachDraggable(el, payload) {
     const sy = Number(el.dataset.touchStartY || 0);
     if (Math.hypot(e.clientX - sx, e.clientY - sy) > 10) return; // user scrolled, ignore tap
     if (payload.type === 'armor') {
-      equipArmorPiece(payload.slot, payload.material, { dye: payload.dye });
+      toggleArmorPiece(payload.slot, payload.material, { dye: payload.dye });
     } else if (payload.type === 'mineral') {
       state.activeMineral = payload.mineral;
       soundEngine.playMineralSelect(payload.mineral);
@@ -1163,7 +1185,7 @@ window.addEventListener('pointerup', (e) => {
   if (!wasDragging) {
     // User clicked without dragging: smart quick-action!
     if (p.type === 'armor') {
-      equipArmorPiece(p.slot, p.material, { dye: p.dye });
+      toggleArmorPiece(p.slot, p.material, { dye: p.dye });
     } else if (p.type === 'mineral') {
       state.activeMineral = p.mineral;
       soundEngine.playMineralSelect(p.mineral);
